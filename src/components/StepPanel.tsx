@@ -47,7 +47,7 @@ export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) 
       </div>
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-        <p className="text-xs font-bold text-slate-500">観測された現象</p>
+        <p className="text-xs font-bold text-slate-500">いま起きていること</p>
         <p className="mt-1 text-slate-900">{step.symptomObserved}</p>
       </div>
 
@@ -88,7 +88,7 @@ export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) 
                   </span>
                   <span>
                     {right && <span className="sr-only">正解：</span>}
-                    {wrong && <span className="sr-only">選択済み・最適ではない：</span>}
+                    {wrong && <span className="sr-only">選択済み・おすすめできない：</span>}
                     {c.label}
                   </span>
                 </button>

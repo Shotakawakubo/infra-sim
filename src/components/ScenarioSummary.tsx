@@ -28,7 +28,7 @@ export function ScenarioSummary({ scenario, attempts, wrongPicks, bestScore, onR
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-slate-200 bg-white p-3">
-          <p className="text-xs text-slate-500">初回で最適解</p>
+          <p className="text-xs text-slate-500">1回目で正解</p>
           <p className="text-2xl font-bold text-slate-900">
             {correct} <span className="text-base font-normal text-slate-500">/ {total} ステップ</span>
           </p>
@@ -41,9 +41,9 @@ export function ScenarioSummary({ scenario, attempts, wrongPicks, bestScore, onR
       </div>
 
       <div>
-        <h3 className="font-semibold text-slate-900">選んでしまった危険な操作</h3>
+        <h3 className="font-semibold text-slate-900">業務に影響が出る操作を選んだ場面</h3>
         {dangerous.length === 0 ? (
-          <p className="mt-1 text-sm text-slate-600">なし。業務影響のある操作を選ばずに切り分けられました。</p>
+          <p className="mt-1 text-sm text-slate-600">ありませんでした。業務を止めずに切り分けられています。</p>
         ) : (
           <ul className="mt-2 space-y-2">
             {dangerous.map(({ stepNumber, choice }) => (
@@ -59,7 +59,7 @@ export function ScenarioSummary({ scenario, attempts, wrongPicks, bestScore, onR
       </div>
 
       <div>
-        <h3 className="font-semibold text-slate-900">各ステップのポイント</h3>
+        <h3 className="font-semibold text-slate-900">各ステップで覚えておきたいこと</h3>
         <ol className="mt-2 space-y-2">
           {scenario.steps.map((s) => {
             const a = attempts.find((x) => x.stepNumber === s.stepNumber);
@@ -68,7 +68,7 @@ export function ScenarioSummary({ scenario, attempts, wrongPicks, bestScore, onR
               <li key={s.stepNumber} className="flex gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
                 <span
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${ok ? "bg-emerald-600" : "bg-amber-600"}`}
-                  aria-label={ok ? "初回で正解" : "初回は不正解"}
+                  aria-label={ok ? "1回目で正解" : "1回目は不正解"}
                 >
                   {ok ? "✓" : "△"}
                 </span>

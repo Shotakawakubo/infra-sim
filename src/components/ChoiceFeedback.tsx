@@ -14,11 +14,11 @@ export function ChoiceFeedback({ choice, keyTakeaway }: Props) {
           <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white">
             ✓
           </span>
-          最適な判断です
+          よい判断です！
         </p>
         <p className="mt-2 text-slate-800">{choice.explanation}</p>
         <div className="mt-3 rounded-md bg-white/80 p-3 ring-1 ring-emerald-200">
-          <p className="text-xs font-bold tracking-wide text-emerald-700">💡 現場で使えるポイント</p>
+          <p className="text-xs font-bold tracking-wide text-emerald-700">💡 覚えておきたいポイント</p>
           <p className="mt-1 font-semibold text-slate-900">{keyTakeaway}</p>
         </div>
       </div>
@@ -31,16 +31,16 @@ export function ChoiceFeedback({ choice, keyTakeaway }: Props) {
         <span aria-hidden="true" className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white">
           ✕
         </span>
-        最適ではありません
+        この方法はおすすめできません
       </p>
       {choice.impactWarning && (
         <div className="mt-2 rounded-md border border-red-300 bg-white p-3">
-          <p className="text-xs font-bold tracking-wide text-red-700">⚠ 業務影響・やってはいけない理由</p>
+          <p className="text-xs font-bold tracking-wide text-red-700">⚠ この操作で起きてしまうこと</p>
           <p className="mt-1 text-slate-900">{choice.impactWarning}</p>
         </div>
       )}
       <p className="mt-2 text-slate-800">{choice.explanation}</p>
-      <p className="mt-2 text-sm text-red-800">別の選択肢を選んでやり直せます。</p>
+      <p className="mt-2 text-sm text-red-800">ほかの選択肢を選んで、もう一度考えてみましょう。</p>
     </div>
   );
 }

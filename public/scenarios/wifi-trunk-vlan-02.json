@@ -3,14 +3,14 @@
   "title": "3階の社員用Wi-Fiだけ、つながってもネットに出られない",
   "level": "Standard-現場切り分け",
   "domains": ["L2_WIFI_PHYSICAL"],
-  "overview": "週末に3階の無線APを新しい機種に交換した。月曜の朝から、3階で社員用SSID「CORP」につないだPCが、社内システムにもインターネットにもつながらない。同じ3階でも来客用SSID「GUEST」は使え、2階のCORPも正常。",
+  "overview": "週末に、3階の無線AP（Wi-Fiの電波を出す機器）を新しい機種に交換しました。月曜の朝から、3階で社員用のWi-Fi「CORP」につないだPCが、社内システムにもインターネットにもつながりません。同じ3階でも来客用の「GUEST」は使えて、2階の「CORP」も問題ありません。",
   "nodes": [
-    { "id": "pc-3f", "label": "3F社員PC", "kind": "client", "segment": "3F", "specs": { "接続SSID": "CORP", "IPアドレス": "169.254.30.7" } },
-    { "id": "ap-3f", "label": "3F無線AP（新）", "kind": "accessPoint", "segment": "3F", "specs": { "SSID CORP": "VLAN 20", "SSID GUEST": "VLAN 90", "交換日": "先週土曜" } },
-    { "id": "sw-3f", "label": "3F L2スイッチ", "kind": "l2switch", "segment": "3F", "specs": { "ポート1（3F AP）": "トランク / 許可VLAN 1,90" } },
+    { "id": "pc-3f", "label": "3F社員PC", "kind": "client", "segment": "3F", "specs": { "つないだWi-Fi": "CORP", "IPアドレス": "169.254.30.7" } },
+    { "id": "ap-3f", "label": "3F無線AP（新）", "kind": "accessPoint", "segment": "3F", "specs": { "CORP": "VLAN 20 として送る", "GUEST": "VLAN 90 として送る", "交換日": "先週の土曜日" } },
+    { "id": "sw-3f", "label": "3F L2スイッチ", "kind": "l2switch", "segment": "3F", "specs": { "ポート1（3FのAP）": "トランク / 通すVLAN 1,90" } },
     { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN20ゲートウェイ": "192.168.20.1", "VLAN90ゲートウェイ": "192.168.90.1" } },
-    { "id": "ap-2f", "label": "2F無線AP", "kind": "accessPoint", "segment": "2F", "specs": { "SSID CORP": "VLAN 20", "SSID GUEST": "VLAN 90" } },
-    { "id": "sw-2f", "label": "2F L2スイッチ", "kind": "l2switch", "segment": "2F", "specs": { "ポート1（2F AP）": "トランク / 許可VLAN 1,20,90" } }
+    { "id": "ap-2f", "label": "2F無線AP", "kind": "accessPoint", "segment": "2F", "specs": { "CORP": "VLAN 20 として送る", "GUEST": "VLAN 90 として送る" } },
+    { "id": "sw-2f", "label": "2F L2スイッチ", "kind": "l2switch", "segment": "2F", "specs": { "ポート1（2FのAP）": "トランク / 通すVLAN 1,20,90" } }
   ],
   "edges": [
     { "id": "e-pc-ap3", "source": "pc-3f", "target": "ap-3f", "linkType": "wifi", "notes": "CORP" },
@@ -23,58 +23,58 @@
     {
       "stepNumber": 1,
       "title": "比べて範囲を絞る",
-      "symptomObserved": "3階で CORP につないだPCは、無線は「接続済み」だが ipconfig では 169.254.30.7。同じPCで3階の GUEST につなぐとインターネットに出られる。2階では CORP で正常に使える。",
+      "symptomObserved": "3階で CORP につないだPCは、Wi-Fiは「接続済み」なのに ipconfig では 169.254.30.7 になっています。同じPCで3階の GUEST につなぐと、インターネットに出られます。2階では CORP で問題なく使えます。",
       "affectedNodeIds": ["pc-3f", "ap-3f"],
       "affectedEdgeIds": ["e-pc-ap3"],
-      "checkPrompt": "ここまでで絞り込める範囲として、最も適切なのはどれ？",
+      "checkPrompt": "ここまでで、原因の範囲はどこまで絞れるでしょうか？",
       "choices": [
-        { "id": "s1-a", "label": "「3階のAPとその上流」かつ「CORP（VLAN 20）」の組み合わせだけで起きている", "isOptimal": true, "explanation": "PCは他の場所・他のSSIDでは使えるので、端末の問題ではない。3階でも GUEST は通るので、APの電波や上流の配線は生きていて、VLAN 20 の通り道だけが怪しい。" },
-        { "id": "s1-b", "label": "PCの無線LANドライバの不具合なので、全社のドライバを更新する", "isOptimal": false, "impactWarning": "全社に展開すると、問題のない端末まで新しいドライバの不具合リスクにさらす。", "explanation": "同じPCが、2階の CORP や3階の GUEST では使えている。" },
-        { "id": "s1-c", "label": "電波干渉なので、3階APのチャネルと出力を変更する", "isOptimal": false, "impactWarning": "変更の反映時に、3階で使えている GUEST の利用者まで切断される。", "explanation": "干渉なら接続自体が不安定になり、SSID によって差が出ることはまずない。" }
+        { "id": "s1-a", "label": "「3階のAPとその先」かつ「CORP（VLAN 20）」の組み合わせのときだけ起きている", "isOptimal": true, "explanation": "PCはほかの場所・ほかのWi-Fiでは使えるので、PCの問題ではありません。3階でも GUEST は通るので、APの電波や線は生きていて、VLAN 20 の通り道だけが怪しいと分かります。" },
+        { "id": "s1-b", "label": "PCの無線LANのドライバ（機器を動かすソフト）の不具合なので、全社のドライバを更新する", "isOptimal": false, "impactWarning": "全社に配ると、問題のないPCまで新しいドライバの不具合に巻き込んでしまうおそれがあります。", "explanation": "同じPCが、2階の CORP や3階の GUEST では使えています。" },
+        { "id": "s1-c", "label": "電波の混雑（干渉）なので、3階のAPの電波の設定を変える", "isOptimal": false, "impactWarning": "設定を変えたときに、3階で今使えている GUEST の人まで切れてしまいます。", "explanation": "電波の問題なら接続そのものが不安定になり、Wi-Fiの名前によって差が出ることはまずありません。" }
       ],
-      "keyTakeaway": "「場所」と「SSID（VLAN）」を入れ替えて比べると、原因の範囲を掛け算で絞れる。"
+      "keyTakeaway": "「場所」と「Wi-Fiの種類（VLAN）」を入れ替えて比べると、原因の範囲を一気に絞れます。"
     },
     {
       "stepNumber": 2,
-      "title": "VLANの通り道を順にたどる",
-      "symptomObserved": "新しいAPの設定画面では、CORP → VLAN 20、GUEST → VLAN 90 で、2階のAPと同じ設定になっている。",
+      "title": "VLANの通り道を順番にたどる",
+      "symptomObserved": "新しいAPの設定画面を見ると、CORP は VLAN 20、GUEST は VLAN 90 として送る設定で、2階のAPと同じでした。",
       "affectedNodeIds": ["ap-3f", "sw-3f"],
       "affectedEdgeIds": ["e-ap3-sw3"],
-      "checkPrompt": "次に確認すべきことはどれ？",
+      "checkPrompt": "次に何を確かめるとよいでしょうか？",
       "choices": [
-        { "id": "s2-a", "label": "3F L2スイッチの、APをつないでいるポートのトランク設定（通すVLANの一覧）", "isOptimal": true, "explanation": "APは正しく VLAN 20 の印（タグ）を付けて送っているので、次はその通り道であるスイッチのポートが VLAN 20 を通すかを見る。2階のスイッチと比べれば違いが分かる。" },
-        { "id": "s2-b", "label": "APを工場出荷状態に戻して、設定し直す", "isOptimal": false, "impactWarning": "初期化中は3階の来客用Wi-Fiも止まり、設定ミスで新たな障害を生むおそれもある。", "explanation": "APの設定は2階と同じで正しい。" },
-        { "id": "s2-c", "label": "コアL3スイッチの VLAN 20 を一度削除して、作り直す", "isOptimal": false, "impactWarning": "全フロアの CORP 利用者が一斉に切断される。", "explanation": "2階の CORP は正常なので、コアの VLAN 20 は機能している。" }
+        { "id": "s2-a", "label": "3FのL2スイッチの、APをつないでいるポートの「トランク」設定（通すVLANの一覧）", "isOptimal": true, "explanation": "APは VLAN 20 の目印（タグ）を付けて正しく送っているので、次はその通り道であるスイッチのポートが VLAN 20 を通すかを見ます。2階のスイッチと見比べれば違いが分かります。" },
+        { "id": "s2-b", "label": "APを買ったときの状態に戻して、設定をやり直す", "isOptimal": false, "impactWarning": "やり直している間は3階の来客用Wi-Fiも止まり、設定ミスで新しい障害を生むおそれもあります。", "explanation": "APの設定は2階と同じで、正しいです。" },
+        { "id": "s2-c", "label": "コアL3スイッチの VLAN 20 をいったん消して、作り直す", "isOptimal": false, "impactWarning": "全フロアの CORP を使っている人が、一斉に切れてしまいます。", "explanation": "2階の CORP は問題なく使えているので、コアの VLAN 20 は正しく動いています。" }
       ],
-      "keyTakeaway": "タグVLANは「送る側（AP）」と「通す側（スイッチのトランク）」の設定がそろって、はじめて通る。"
+      "keyTakeaway": "VLANの目印は「送る側（AP）」と「通す側（スイッチのトランク）」の両方の設定がそろって、はじめて通ります。"
     },
     {
       "stepNumber": 3,
       "title": "足りないVLANだけを通す",
-      "symptomObserved": "3F L2スイッチのポート1（AP接続）は「トランク / 許可VLAN 1,90」。2階の同じポートは「許可VLAN 1,20,90」。AP交換のとき、ポート設定を新機種の手順書の例どおりに入れ直していた。",
+      "symptomObserved": "3FのL2スイッチのポート1（APをつないでいる所）は「トランク / 通すVLAN 1,90」でした。2階の同じポートは「通すVLAN 1,20,90」です。AP交換のとき、ポートの設定を新しい機種の手順書の例どおりに入れ直していました。",
       "affectedNodeIds": ["sw-3f"],
       "affectedEdgeIds": ["e-ap3-sw3"],
-      "checkPrompt": "対処として最適なのはどれ？",
+      "checkPrompt": "直し方として、いちばんよいのはどれでしょうか？",
       "choices": [
-        { "id": "s3-a", "label": "3F L2スイッチのポート1の許可VLANに、20 を追加する", "isOptimal": true, "explanation": "足りないのは VLAN 20 の通過許可だけなので、追加すれば GUEST（VLAN 90）を止めずに直せる。" },
-        { "id": "s3-b", "label": "ポート1の許可VLANを「すべて」にする", "isOptimal": false, "impactWarning": "APのポートに不要なVLAN（サーバーや経理など）まで流れ込み、無線経由でそれらのネットワークに入られる危険がある。", "explanation": "トランクで通すVLANは、必要なものだけに絞るのが基本。" },
-        { "id": "s3-c", "label": "許可VLANの設定を消して「20」だけにする", "isOptimal": false, "impactWarning": "GUEST（VLAN 90）が通らなくなり、3階の来客がWi-Fiを使えなくなる。", "explanation": "必要なのは置き換えではなく追加。" }
+        { "id": "s3-a", "label": "3FのL2スイッチのポート1の「通すVLAN」に、20 を追加する", "isOptimal": true, "explanation": "足りないのは VLAN 20 を通す許可だけなので、追加すれば GUEST（VLAN 90）を止めずに直せます。" },
+        { "id": "s3-b", "label": "ポート1の「通すVLAN」を「すべて」にする", "isOptimal": false, "impactWarning": "APのポートに、サーバーや経理など必要のないネットワークまで流れ込み、Wi-Fiからそれらに入られてしまう危険があります。", "explanation": "トランクで通すVLANは、必要なものだけにしぼるのが基本です。" },
+        { "id": "s3-c", "label": "「通すVLAN」の設定を消して「20」だけにする", "isOptimal": false, "impactWarning": "GUEST（VLAN 90）が通らなくなり、3階のお客さんがWi-Fiを使えなくなってしまいます。", "explanation": "必要なのは「置きかえ」ではなく「追加」です。" }
       ],
-      "keyTakeaway": "トランクの許可VLANは「置き換え」ではなく「必要なものを追加」。全許可にはしない。"
+      "keyTakeaway": "トランクの「通すVLAN」は、置きかえずに必要なものを追加しましょう。「すべて」にはしないのが基本です。"
     },
     {
       "stepNumber": 4,
-      "title": "業務影響と残存リスクの確認",
-      "symptomObserved": "VLAN 20 を追加すると、3階の CORP でもアドレスが取れて、社内システムにつながった。",
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "VLAN 20 を追加すると、3階の CORP でもアドレスがもらえて、社内システムにつながりました。",
       "affectedNodeIds": ["pc-3f", "ap-3f", "sw-3f"],
       "affectedEdgeIds": [],
-      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
       "choices": [
-        { "id": "s4-a", "label": "3階の CORP と GUEST の両方で接続を確認し、AP交換の手順書に「スイッチ側の許可VLANを既存の設定と照合する」を加え、他フロアの交換担当にも共有する", "isOptimal": true, "explanation": "原因は手順書の例をそのまま使ったことなので、手順を直さないと他フロアの交換でも起きる。直した CORP だけでなく、同じポートを通る GUEST も確認する。" },
-        { "id": "s4-b", "label": "CORP がつながったので完了とする", "isOptimal": false, "impactWarning": "変更で GUEST に影響が出ていても気づかず、来客対応中に問題が発覚する。", "explanation": "変更したポートを通るすべてのVLANを確認するべき。" },
-        { "id": "s4-c", "label": "設定を確実に反映させるため、3F L2スイッチを再起動する", "isOptimal": false, "impactWarning": "3階全員の通信が数分間止まる。", "explanation": "許可VLANの変更はその場で反映されるので、再起動は不要。" }
+        { "id": "s4-a", "label": "3階で CORP と GUEST の両方がつながるか確かめ、AP交換の手順書に「スイッチ側の通すVLANを今の設定と見比べる」を加え、ほかのフロアの交換担当にも伝える", "isOptimal": true, "explanation": "原因は手順書の例をそのまま使ったことなので、手順書を直さないとほかのフロアの交換でも起きます。直した CORP だけでなく、同じポートを通る GUEST も確かめておきましょう。" },
+        { "id": "s4-b", "label": "CORP がつながったので完了にする", "isOptimal": false, "impactWarning": "今回の変更で GUEST に影響が出ていても気づけず、お客さんの対応中に問題が見つかってしまいます。", "explanation": "設定を変えたポートを通るVLANは、すべて確かめるのが安心です。" },
+        { "id": "s4-c", "label": "設定をしっかり反映させるため、3FのL2スイッチを再起動する", "isOptimal": false, "impactWarning": "3階の全員の通信が数分間止まってしまいます。", "explanation": "通すVLANの変更はその場で反映されるので、再起動はいりません。" }
       ],
-      "keyTakeaway": "機器交換の障害は「手順書」に原因があることが多い。次の作業に活かす形で締める。"
+      "keyTakeaway": "機器を交換したあとの障害は、手順書に原因があることがよくあります。次の作業に活かせる形で締めくくりましょう。"
     }
   ]
 }

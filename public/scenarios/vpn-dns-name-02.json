@@ -1,0 +1,78 @@
+{
+  "id": "vpn-dns-name-02",
+  "title": "VPNにつないでも、社内システムに名前で入れない",
+  "level": "Standard-現場切り分け",
+  "domains": ["VPN_FIREWALL_PROXY", "DNS_DHCP"],
+  "overview": "先週末、VPNゲートウェイのソフトを新しい版に更新しました。月曜から、在宅の社員より「VPNにはつながるのに、社内ポータル（portal.corp.example）が開けない」という問い合わせが続いています。IPアドレスを直接入力すると開けるそうです。",
+  "nodes": [
+    { "id": "pc-home", "label": "在宅PC", "kind": "client", "segment": "自宅", "specs": { "VPN接続後のアドレス": "10.10.0.31", "VPN接続のDNSサーバー": "（なし）", "ふだんのDNSサーバー": "192.168.1.1（自宅のルーター）" } },
+    { "id": "home-rt", "label": "自宅のルーター", "kind": "router", "segment": "自宅", "specs": { "アドレス": "192.168.1.1" } },
+    { "id": "vpn-gw", "label": "VPNゲートウェイ", "kind": "vpnGateway", "segment": "本社 境界", "specs": { "ソフトの更新": "先週末", "VPN利用者に配るDNSサーバー": "（設定なし）" } },
+    { "id": "dns01", "label": "社内DNS", "kind": "dnsServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.10" } },
+    { "id": "portal", "label": "社内ポータル", "kind": "server", "segment": "サーバーVLAN 100", "specs": { "名前": "portal.corp.example", "IPアドレス": "192.168.100.30" } }
+  ],
+  "edges": [
+    { "id": "e-pc-home", "source": "pc-home", "target": "home-rt", "linkType": "wifi" },
+    { "id": "e-pc-vpn", "source": "pc-home", "target": "vpn-gw", "linkType": "vpnTunnel", "notes": "インターネット経由" },
+    { "id": "e-vpn-dns", "source": "vpn-gw", "target": "dns01", "linkType": "ethernet" },
+    { "id": "e-vpn-portal", "source": "vpn-gw", "target": "portal", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "どの段階でつまずいているか考える",
+      "symptomObserved": "VPNは「接続済み」です。ブラウザで portal.corp.example を開くと「このサイトにアクセスできません（サーバーが見つかりません）」と出ます。https://192.168.100.30 と入力すると開けます。",
+      "affectedNodeIds": ["pc-home", "portal"],
+      "affectedEdgeIds": ["e-pc-vpn"],
+      "checkPrompt": "ここから分かることはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "VPNの通り道は正常で、名前をIPアドレスに変える「名前解決」の部分に原因がある", "isOptimal": true, "explanation": "IPアドレスなら開けるので、VPNを通ってサーバーまでは届いています。「サーバーが見つかりません」は、名前からアドレスを調べられなかったときに出るメッセージです。" },
+        { "id": "s1-b", "label": "VPNゲートウェイの調子が悪いので、再起動する", "isOptimal": false, "impactWarning": "在宅勤務中の全員のVPNが切れて、作業や会議が止まってしまいます。", "explanation": "IPアドレスなら社内に届いているので、VPNのつながり自体は動いています。" },
+        { "id": "s1-c", "label": "社内ポータルのサーバーを再起動する", "isOptimal": false, "impactWarning": "会社にいる社員まで、ポータルが使えなくなってしまいます。", "explanation": "IPアドレスで開けているので、サーバーは動いています。" }
+      ],
+      "keyTakeaway": "「IPアドレスなら開ける・名前だと開けない」は、VPNでも名前解決を疑うサインです。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "名前を誰に聞いているか確かめる",
+      "symptomObserved": "在宅PCで ipconfig /all を見ると、VPNの接続にはDNSサーバーが設定されておらず、名前の問い合わせは自宅のルーター（192.168.1.1）に送られていました。",
+      "affectedNodeIds": ["pc-home", "home-rt"],
+      "affectedEdgeIds": ["e-pc-home"],
+      "checkPrompt": "原因として、いちばん可能性が高いのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "VPNにつないだとき、社内DNSサーバーの情報がPCに配られていないので、社内だけの名前を自宅のルーターに聞いてしまっている", "isOptimal": true, "explanation": "portal.corp.example は社内のDNSサーバーしか知らない名前なので、自宅のルーターに聞いても答えは返ってきません。VPNにつないだときに「社内のDNSを使ってね」と配る設定が、VPNゲートウェイ側で抜けていると考えられます。" },
+        { "id": "s2-b", "label": "自宅のルーターが壊れているので、社員に買い替えてもらう", "isOptimal": false, "impactWarning": "社員に必要のない出費と手間をかけさせてしまい、しかも直りません。", "explanation": "インターネットのサイトはふつうに見られているので、自宅のルーターは動いています。" },
+        { "id": "s2-c", "label": "社内DNSから portal の登録が消えたので、登録し直す", "isOptimal": false, "impactWarning": "社内DNSの登録をあわてて触ると、会社にいる人の名前解決まで止めてしまうおそれがあります。", "explanation": "会社の中からは名前で開けているので、社内DNSの登録は残っています。" }
+      ],
+      "keyTakeaway": "VPNで社内の名前が引けないときは、VPNの接続に社内のDNSサーバーが設定されているかを見ましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "消えた設定を元に戻す",
+      "symptomObserved": "VPNゲートウェイの設定を見ると、ソフトの更新で「VPN利用者に配るDNSサーバー」が空になっていました。更新前の設定のバックアップには、192.168.100.10 が入っています。",
+      "affectedNodeIds": ["vpn-gw", "dns01"],
+      "affectedEdgeIds": ["e-vpn-dns"],
+      "checkPrompt": "直し方として、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "バックアップを見ながら「配るDNSサーバー」に 192.168.100.10 を設定し直し、まず1台でつなぎ直して試してから全員に案内する", "isOptimal": true, "explanation": "抜けた設定を元に戻せば、VPNにつないだPCは社内の名前を引けるようになります。まず1台で確かめてから広げると、まちがっていたときの影響を小さくできます。" },
+        { "id": "s3-b", "label": "社員全員に、PCの hosts ファイル（PCの中の名前とアドレスの対応メモ）へ社内システムの名前を書き込んでもらう", "isOptimal": false, "impactWarning": "全員に難しい作業をお願いすることになり、サーバーのアドレスが変わったときに急につながらなくなる原因も残ってしまいます。", "explanation": "原因はVPNゲートウェイの設定1か所なので、そこを直すのが確実です。" },
+        { "id": "s3-c", "label": "社員に、PCのふだんのDNSサーバーを社内DNS（192.168.100.10）に手で変えてもらう", "isOptimal": false, "impactWarning": "VPNを切ったとき、自宅でインターネットのサイトの名前まで引けなくなってしまいます。", "explanation": "社内DNSはVPNにつないでいるときしか届かないので、ふだんの設定にしてはいけません。" }
+      ],
+      "keyTakeaway": "設定が消えたときは、バックアップと見比べて元に戻すのが確実です。まず1台で試してから広げましょう。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "設定を戻すと、つなぎ直したPCでは portal.corp.example が開けるようになりました。",
+      "affectedNodeIds": ["pc-home", "vpn-gw", "portal"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s4-a", "label": "在宅の社員にVPNのつなぎ直しをお願いして使えるか確かめ、ソフト更新の手順に「更新の前後で設定を見比べる」を加える", "isOptimal": true, "explanation": "DNSの設定はVPNにつなぎ直したときに配られるので、つなぎ直しのお願いが必要です。ソフトの更新で設定が消えることがあるので、前後で見比べる手順を入れておきましょう。" },
+        { "id": "s4-b", "label": "1台で開けたので完了にする", "isOptimal": false, "impactWarning": "つなぎ直していない人は古い状態のままで、問い合わせが続いてしまいます。", "explanation": "ほかの人にも新しい設定が届いているかを確かめていません。" },
+        { "id": "s4-c", "label": "トラブルを防ぐため、VPNゲートウェイのソフトはもう更新しないことにする", "isOptimal": false, "impactWarning": "弱点（セキュリティの穴）を直す更新も入らなくなり、外から攻撃されやすくなってしまいます。", "explanation": "更新は必要なものなので、更新のあとに確かめる手順で備えましょう。" }
+      ],
+      "keyTakeaway": "ソフトを更新したあとは「前と同じ設定のままか」を見比べましょう。"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "dns-sync-migration-02",
+  "title": "サーバー移行のあと、一部の人だけ古いシステムにつながる",
+  "level": "Standard-現場切り分け",
+  "domains": ["DNS_DHCP"],
+  "overview": "週末に、社内の経費精算システムを新しいサーバーへ移しました。名前（keihi.corp.example）はそのままで、IPアドレスだけ 192.168.100.70 から 192.168.100.80 に変わっています。月曜の朝、3階の何人かから「経費精算を開くと『メンテナンス中』と出る」と問い合わせがありました。ほかの多くの人は、新しいシステムを使えています。",
+  "nodes": [
+    { "id": "pc-3f", "label": "3F社員PC", "kind": "client", "segment": "3F", "specs": { "DNSサーバー（1番目）": "192.168.100.11（社内DNS2）", "DNSサーバー（2番目）": "192.168.100.10（社内DNS1）" } },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア" },
+    { "id": "dns01", "label": "社内DNS1", "kind": "dnsServer", "segment": "DNS", "specs": { "IPアドレス": "192.168.100.10", "役割": "元の登録を持つ（DNS2へ内容を配る）" } },
+    { "id": "dns02", "label": "社内DNS2", "kind": "dnsServer", "segment": "DNS", "specs": { "IPアドレス": "192.168.100.11", "役割": "DNS1の内容を写して持つ（予備）", "最後に写せた日時": "金曜 22:00" } },
+    { "id": "srv-new", "label": "新経費精算サーバー", "kind": "server", "segment": "経費精算", "specs": { "IPアドレス": "192.168.100.80" } },
+    { "id": "srv-old", "label": "旧経費精算サーバー", "kind": "server", "segment": "経費精算", "specs": { "IPアドレス": "192.168.100.70", "今の状態": "「メンテナンス中」の画面を表示" } }
+  ],
+  "edges": [
+    { "id": "e-pc-core", "source": "pc-3f", "target": "l3-core", "linkType": "ethernet" },
+    { "id": "e-core-dns1", "source": "l3-core", "target": "dns01", "linkType": "ethernet" },
+    { "id": "e-core-dns2", "source": "l3-core", "target": "dns02", "linkType": "ethernet" },
+    { "id": "e-dns-sync", "source": "dns01", "target": "dns02", "linkType": "logical" },
+    { "id": "e-dns2-old", "source": "dns02", "target": "srv-old", "linkType": "logical" },
+    { "id": "e-dns1-new", "source": "dns01", "target": "srv-new", "linkType": "logical" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "どのアドレスにつながっているか確かめる",
+      "symptomObserved": "問い合わせのあった3階のPCで ping keihi.corp.example を実行すると、192.168.100.70 から返事がありました。",
+      "affectedNodeIds": ["pc-3f", "srv-old"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "ここから分かることはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "このPCは、名前を古いIPアドレス（.70）に変換している", "isOptimal": true, "explanation": "名前は同じでも、PCが調べた結果が古いアドレスのままなので、古いサーバーにつながっています。次は「なぜ古いアドレスになるのか」を調べます。" },
+        { "id": "s1-b", "label": "新しいサーバーが壊れているので、再起動する", "isOptimal": false, "impactWarning": "今使えている多くの人まで、再起動の間は経費精算ができなくなってしまいます。", "explanation": "多くの人は新しいサーバーを使えているので、壊れてはいません。" },
+        { "id": "s1-c", "label": "古いサーバーの電源をすぐに切る", "isOptimal": false, "impactWarning": "古いサーバーにつながっている人は「つながらない」状態になるだけで直らず、何かあったときに元に戻すこともできなくなってしまいます。", "explanation": "原因は名前の変換結果にあるので、古いサーバーを止めても正しい行き先にはつながりません。" }
+      ],
+      "keyTakeaway": "移行のあとに古いサーバーにつながるときは、まず「名前をどのアドレスに変換しているか」を見ましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "どのDNSサーバーが答えているか確かめる",
+      "symptomObserved": "そのPCで nslookup keihi.corp.example（DNSサーバーに直接問い合わせるコマンド）を実行すると、答えたのは 192.168.100.11（社内DNS2）で、答えは 192.168.100.70 でした。社内DNS1（192.168.100.10）を指定して問い合わせると、192.168.100.80 と答えます。",
+      "affectedNodeIds": ["dns01", "dns02"],
+      "affectedEdgeIds": ["e-dns-sync"],
+      "checkPrompt": "原因として、いちばん可能性が高いのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "社内DNS2に、新しいアドレスへの変更が伝わっていない（2台の間の写し取り（同期）がうまくいっていない）", "isOptimal": true, "explanation": "社内DNSは2台で同じ内容を持つしくみですが、DNS2だけ古い内容のままです。DNS2を1番目に使っている3階のPCだけが、古いサーバーにつながっていると考えられます。" },
+        { "id": "s2-b", "label": "問い合わせのあったPCが古い結果を覚えているので、全員にPCを再起動してもらう", "isOptimal": false, "impactWarning": "全員に作業を止めて再起動してもらうことになり、しかも直りません。", "explanation": "nslookup はPCが覚えている結果ではなく、DNSサーバーに直接聞くので、DNS2の答えそのものが古いと分かります。" },
+        { "id": "s2-c", "label": "新しいサーバーのIPアドレスの設定がまちがっているので、変更する", "isOptimal": false, "impactWarning": "新しいサーバーの設定を変えると、今使えている人までつながらなくなってしまいます。", "explanation": "DNS1は .80 と答えていて、多くの人はそれで使えています。" }
+      ],
+      "keyTakeaway": "nslookup で「どのDNSサーバーが、何と答えたか」を見ると、DNSサーバーごとの違いに気づけます。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "2台の内容をそろえる",
+      "symptomObserved": "社内DNS2の管理画面を見ると、DNS1からの写し取り（同期）が金曜の夜から失敗していました。DNS1側で金曜に設定を変えたとき、DNS2からの写し取りを許可する設定が消えていたのが原因でした。",
+      "affectedNodeIds": ["dns01", "dns02"],
+      "affectedEdgeIds": ["e-dns-sync"],
+      "checkPrompt": "直し方として、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "DNS1でDNS2からの写し取りを許可し直し、DNS2で写し取りをやり直して、2台とも .80 と答えることを確かめる", "isOptimal": true, "explanation": "写し取りが直れば、DNS2も新しい内容になります。2台の答えがそろったことを確かめてから終えるのが大切です。" },
+        { "id": "s3-b", "label": "DNS2を止めて、全PCがDNS1だけを使うようにする", "isOptimal": false, "impactWarning": "DNS1が止まったときの予備がなくなり、DNS1の不調ひとつで全社の名前解決が止まってしまいます。", "explanation": "2台あるのは片方が止まっても困らないためなので、止めずに写し取りを直しましょう。" },
+        { "id": "s3-c", "label": "DNS2に、keihi の新しいアドレスだけを手で書き込む", "isOptimal": false, "impactWarning": "ほかの変更もDNS2に伝わらないまま残り、別のシステムで同じことが起きてしまいます。", "explanation": "写し取りが止まっていること自体が原因なので、1件だけ直しても根本は直りません。" }
+      ],
+      "keyTakeaway": "DNSサーバーが2台あるときは、両方が同じ答えを返すか確かめましょう。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "写し取りを直すと、DNS2も 192.168.100.80 と答えるようになりました。ただ、問い合わせのあったPCは、しばらく古い結果を覚えていることがあります。",
+      "affectedNodeIds": ["pc-3f", "dns02", "srv-new"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s4-a", "label": "問い合わせのあったPCで ipconfig /flushdns（PCが覚えた結果を消すコマンド）を実行して開けるか確かめ、写し取りの失敗に気づける見張り（監視）を設定し、移行の手順に「両方のDNSの答えを確かめる」を加える", "isOptimal": true, "explanation": "DNSを直しても、PCが覚えている古い結果は期限が来るまで残るので、消しておくと確実です。写し取りの失敗は気づきにくいので、見張りと手順で次に備えましょう。" },
+        { "id": "s4-b", "label": "DNSを直したので完了にする", "isOptimal": false, "impactWarning": "PCが古い結果を覚えている間は、問い合わせのあった人がまだ古いサーバーにつながってしまいます。", "explanation": "DNSサーバーを直しても、それぞれのPCが覚えている結果はすぐには変わりません。" },
+        { "id": "s4-c", "label": "古いサーバーをすぐに片付ける", "isOptimal": false, "impactWarning": "まだ古いサーバーを見ているPCがあるとつながらなくなり、データを取り出したいときにも困ってしまいます。", "explanation": "古いサーバーは、全員が新しいほうを使っていると確かめてから片付けましょう。" }
+      ],
+      "keyTakeaway": "移行のあとは「DNSの答え」と「PCが覚えている結果」の両方を確かめ、古いサーバーはしばらく残しておきましょう。"
+    }
+  ]
+}
