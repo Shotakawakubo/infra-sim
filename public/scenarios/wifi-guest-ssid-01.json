@@ -1,0 +1,69 @@
+{
+  "id": "wifi-guest-ssid-01",
+  "title": "Wi-Fiにつながっているのに、社内システムだけ開けない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["L2_WIFI_PHYSICAL"],
+  "overview": "今週入社した社員から「Wi-Fiはつながっていて、インターネットのサイトは見られるのに、社内の勤怠システムやファイルサーバーが開けない」と問い合わせがありました。同じフロアのほかの社員は、Wi-Fiで社内システムを使えています。",
+  "nodes": [
+    { "id": "pc-new", "label": "新入社員のPC", "kind": "client", "segment": "2F 執務室", "specs": { "つないでいるWi-Fi": "GUEST", "IPアドレス": "192.168.90.23" } },
+    { "id": "ap-2f", "label": "2F 無線AP", "kind": "accessPoint", "segment": "2F 天井", "specs": { "CORP": "社員用（社内システムも使える）", "GUEST": "来客用（インターネットだけ）" } },
+    { "id": "sw-2f", "label": "2F L2スイッチ", "kind": "l2switch", "segment": "2F 配線盤" },
+    { "id": "fw", "label": "ファイアウォール", "kind": "firewall", "segment": "コア", "specs": { "GUEST から社内システム": "通さない", "GUEST からインターネット": "通す" } },
+    { "id": "kintai", "label": "勤怠システム", "kind": "server", "segment": "通信の行き先" },
+    { "id": "inet", "label": "インターネット", "kind": "internet", "segment": "通信の行き先" }
+  ],
+  "edges": [
+    { "id": "e-pc-ap", "source": "pc-new", "target": "ap-2f", "linkType": "wifi", "notes": "GUEST" },
+    { "id": "e-ap-sw", "source": "ap-2f", "target": "sw-2f", "linkType": "trunk" },
+    { "id": "e-sw-fw", "source": "sw-2f", "target": "fw", "linkType": "trunk" },
+    { "id": "e-fw-kintai", "source": "fw", "target": "kintai", "linkType": "ethernet" },
+    { "id": "e-fw-inet", "source": "fw", "target": "inet", "linkType": "wan" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "ほかの人と何が違うか比べる",
+      "symptomObserved": "新入社員のPCは、インターネットのサイトは開けますが、勤怠システムを開くと、しばらく待ったあと「接続がタイムアウトしました」と出ます。Wi-Fiの一覧を見ると、このPCは「GUEST」につながっていました。ほかの社員のPCは「CORP」につながっています。",
+      "affectedNodeIds": ["pc-new", "ap-2f"],
+      "affectedEdgeIds": ["e-pc-ap"],
+      "checkPrompt": "ここから考えられることとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "来客用のWi-Fi（GUEST）につないでいるため、社内システムへの通信が通さない設定になっている", "isOptimal": true, "explanation": "インターネットは見られるので、Wi-Fiのつながりそのものは大丈夫です。ほかの社員との違いは、つないでいるWi-Fiが GUEST か CORP かです。GUEST は来客用で、インターネットだけを使えるように分けられているので、社内システムには届きません。" },
+        { "id": "s1-b", "label": "勤怠システムのサーバーが止まっている", "isOptimal": false, "impactWarning": "サーバーを再起動すると、打刻している社員全員の作業が止まってしまいます。", "explanation": "ほかの社員は勤怠システムを使えているので、サーバーは動いています。" },
+        { "id": "s1-c", "label": "無線APが壊れかけている", "isOptimal": false, "impactWarning": "APを再起動すると、2階でWi-Fiを使っている全員の通信が止まってしまいます。", "explanation": "同じAPの CORP につないでいるほかの社員は、問題なく使えています。このPCもインターネットは見られているので、APは動いています。" }
+      ],
+      "detail": "1台の無線APから、目的の違う複数のWi-Fi（SSIDと呼ばれる名前で区別します）を出すことができます。会社では、社員用と来客用を分けて、来客用からは社内のサーバーに入れないようにしているのがふつうです。新しく来た人は、パスワードなしで入れる来客用に、まちがってつないでしまうことがあります。",
+      "keyTakeaway": "Wi-Fiで社内だけ開けないときは、つないでいるWi-Fiの名前（SSID）を確かめましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "正しいWi-Fiにつなぎ直す",
+      "symptomObserved": "本人に聞くと「一覧のいちばん上に出てきて、パスワードなしでつながったのでGUESTを選んだ」とのことでした。社員用の CORP は、会社のアカウントでサインインしてつなぐ方式です。",
+      "affectedNodeIds": ["pc-new", "ap-2f"],
+      "affectedEdgeIds": ["e-pc-ap"],
+      "checkPrompt": "直し方として、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "本人と一緒に GUEST の接続を切り、CORP に本人のアカウントでつなぎ直す。GUEST には自動でつながらないよう設定する", "isOptimal": true, "explanation": "CORP につなぎ直せば、ほかの社員と同じく社内システムに届くようになります。本人のアカウントでつなぐので、誰がつないでいるかも会社で分かります。GUEST に自動でつながる設定が残っていると、またそちらにつながってしまうので、一緒に外しておきましょう。" },
+        { "id": "s2-b", "label": "本人のPCだけ、GUEST から社内システムに入れるようにファイアウォールを変える", "isOptimal": false, "impactWarning": "GUEST につないだ来客の端末からも社内システムに届くおそれがあり、セキュリティの面でとても危険です。", "explanation": "GUEST は来客用として、社内に入れないように分けているネットワークです。1人のために、その守りに穴を開けるべきではありません。" },
+        { "id": "s2-c", "label": "ほかの社員から CORP のサインイン情報を聞いて、本人に使ってもらう", "isOptimal": false, "impactWarning": "本人以外のアカウントでつなぐことになり、誰がつないでいるのか分からなくなります。アカウントの貸し借りはルール違反にもなります。", "explanation": "CORP は一人ひとりのアカウントでつなぐ方式です。他人のアカウントではなく、本人のアカウントでつなぎましょう。" }
+      ],
+      "detail": "社員用のWi-Fiでは、全員共通のパスワードではなく、一人ひとりのアカウントでサインインしてつなぐ方式がよく使われます。こうすると、誰がいつつないだかが記録に残り、退職した人のアカウントを止めればWi-Fiにも入れなくなります。",
+      "keyTakeaway": "社員用のWi-Fiには、自分のアカウントでつなぎましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "CORP につなぎ直すと、勤怠システムもファイルサーバーも開けるようになりました。今月は、ほかにも5人が入社しています。",
+      "affectedNodeIds": ["pc-new", "kintai"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "本人と一緒に勤怠システムで打刻できるか確かめ、入社時の案内資料に「社員はCORPにつなぐ（GUESTは来客用）」と書き足して、今月入社したほかの社員にも伝える", "isOptimal": true, "explanation": "打刻までできれば、本人は今日から困らずに仕事ができます。入社したばかりの人は、どのWi-Fiを使うかを知る手段が少ないので、案内資料に書いておくのが一番の防止策です。同じ月に入社した人にも先に伝えておけば、同じ問い合わせを防げます。" },
+        { "id": "s3-b", "label": "本人が使えるようになったので完了にする", "isOptimal": false, "impactWarning": "ほかの新入社員から、同じ問い合わせが続いてしまいます。", "explanation": "原因は、入社したばかりの人がどのWi-Fiを使うか知らなかったことです。案内しないと、ほかの人でも起きます。" },
+        { "id": "s3-c", "label": "まちがえないように、来客用のWi-Fi（GUEST）を止める", "isOptimal": false, "impactWarning": "会社に来るお客さんや取引先が、インターネットを使えなくなってしまいます。", "explanation": "GUEST は来客のために必要なものです。止めるのではなく、社員がまちがえないように案内しましょう。" }
+      ],
+      "detail": "問い合わせが「知らなかった」ことから起きているときは、案内資料や手順書を直すのが効果的です。とくに入社や異動の直後は、同じつまずきが何人にも起きやすいので、先回りして伝えておきましょう。",
+      "keyTakeaway": "入社した人には、使うWi-Fiの名前を最初に案内しておきましょう。"
+    }
+  ]
+}

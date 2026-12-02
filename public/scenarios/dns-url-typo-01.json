@@ -1,0 +1,68 @@
+{
+  "id": "dns-url-typo-01",
+  "title": "社内ポータルを開くと「サイトが見つかりません」と出る",
+  "level": "Entry-IT担当基礎",
+  "domains": ["DNS_DHCP"],
+  "overview": "今週入社した社員から「研修資料に書いてある社内ポータルのアドレスを入力すると、『このサイトにアクセスできません』と出る」と問い合わせがありました。同じ部署の先輩たちは、ブックマークから社内ポータルを開けています。",
+  "nodes": [
+    { "id": "pc-new", "label": "新入社員のPC", "kind": "client", "segment": "総務部", "specs": { "入力したアドレス": "portal.corp.exmaple" } },
+    { "id": "pc-senior", "label": "先輩のPC", "kind": "client", "segment": "総務部", "specs": { "ブックマークのアドレス": "portal.corp.example" } },
+    { "id": "sw-core", "label": "社内スイッチ", "kind": "l3switch", "segment": "社内ネットワーク" },
+    { "id": "dns01", "label": "社内DNS", "kind": "dnsServer", "segment": "サーバー室", "specs": { "登録されている名前": "portal.corp.example → 192.168.100.30" } },
+    { "id": "portal", "label": "社内ポータル", "kind": "server", "segment": "サーバー室", "specs": { "名前": "portal.corp.example", "IPアドレス": "192.168.100.30" } }
+  ],
+  "edges": [
+    { "id": "e-new-sw", "source": "pc-new", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-senior-sw", "source": "pc-senior", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-sw-dns", "source": "sw-core", "target": "dns01", "linkType": "ethernet" },
+    { "id": "e-sw-portal", "source": "sw-core", "target": "portal", "linkType": "ethernet" },
+    { "id": "e-new-dns", "source": "pc-new", "target": "dns01", "linkType": "logical", "notes": "名前の問い合わせ" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "開けている人と比べる",
+      "symptomObserved": "新入社員のPCで社内ポータルを開くと「このサイトにアクセスできません」と出ます。同じPCで、ほかの社内システムやインターネットのサイトは問題なく開けます。",
+      "affectedNodeIds": ["pc-new", "portal"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最初に確かめることとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "先輩が開いているアドレスと、新入社員が入力したアドレスを1文字ずつ見比べる", "isOptimal": true, "explanation": "同じPCでほかのサイトは開けるので、PCのネットワークは正常です。先輩は同じポータルを開けているので、ポータルのサーバーも動いています。違いがあるとすれば「入力したアドレス」なので、まずは見比べるのが一番の近道です。" },
+        { "id": "s1-b", "label": "社内ポータルのサーバーを再起動する", "isOptimal": false, "impactWarning": "再起動の間、ポータルを使っている全社員の作業が止まってしまいます。", "explanation": "先輩のPCからは開けているので、ポータルのサーバーは正常に動いています。" },
+        { "id": "s1-c", "label": "新入社員のPCを初期化する", "isOptimal": false, "impactWarning": "初期化と設定のやり直しに半日以上かかり、その間は研修も仕事も進められなくなります。", "explanation": "同じPCでほかのサイトは開けているので、PCが壊れているわけではありません。" }
+      ],
+      "detail": "「このサイトにアクセスできません」という画面は、入力した名前に当たるサーバーが見つからないときによく出ます。サーバーが止まっているときだけでなく、アドレスの打ちまちがいでも同じ画面になります。まずは、開けている人のアドレスと見比べるのが手軽で確実です。",
+      "keyTakeaway": "「1人だけ開けない」ときは、まず開けている人と、入力したアドレスを見比べましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "名前が正しいか確かめる",
+      "symptomObserved": "見比べると、先輩のアドレスは portal.corp.example、新入社員が入力したのは portal.corp.exmaple でした。研修資料にも portal.corp.exmaple と書かれていました。",
+      "affectedNodeIds": ["pc-new", "dns01"],
+      "affectedEdgeIds": ["e-new-dns"],
+      "checkPrompt": "原因として、いちばん可能性が高いのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "研修資料のアドレスが打ちまちがっていて（example が exmaple）、存在しない名前を開こうとしている", "isOptimal": true, "explanation": "example と exmaple は、m と a の順番が入れかわっています。DNSサーバー（名前をIPアドレスに置きかえるサーバー）には portal.corp.example しか登録されていないので、まちがった名前には答えられません。研修資料をそのまま写したので、本人の入力ミスではありません。" },
+        { "id": "s2-b", "label": "社内DNSから社内ポータルの登録が消えた", "isOptimal": false, "impactWarning": "登録をやり直そうとして設定を触ると、正しく動いているほかの名前まで壊してしまうおそれがあります。", "explanation": "先輩は名前で開けているので、社内DNSには正しく登録されています。" },
+        { "id": "s2-c", "label": "新入社員のアカウントに、ポータルを見る権限がない", "isOptimal": false, "impactWarning": "必要のない権限を付けると、見なくてよい情報まで見られる状態になってしまいます。", "explanation": "権限がないときは、ポータルの画面は出たうえで「アクセスが拒否されました」などと表示されます。サイトそのものが見つからない今回とは違います。" }
+      ],
+      "detail": "DNSサーバーは、登録されている名前にだけ答えられます。1文字でも違う名前は「別の名前」として扱われ、見つからないと答えます。人の目では見落としやすいので、アドレスはコピーして貼り付けるか、ブックマークから開くのがおすすめです。",
+      "keyTakeaway": "アドレスは1文字ちがうだけで別物です。コピーやブックマークで開くようにしましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "正しいアドレス portal.corp.example を入力すると、社内ポータルが開けました。今月の新入社員は10人いて、全員が同じ研修資料を使っています。",
+      "affectedNodeIds": ["pc-new", "portal"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "本人のブラウザに正しいアドレスをブックマークし、研修資料の担当者に誤りを伝えて直してもらい、ほかの新入社員にも正しいアドレスを案内する", "isOptimal": true, "explanation": "原因は研修資料の打ちまちがいなので、資料を直さないと、ほかの新入社員や来年の新入社員も同じところでつまずきます。同じ資料を使っている人に先に案内しておけば、問い合わせが来る前に防げます。" },
+        { "id": "s3-b", "label": "本人が開けたので完了にする", "isOptimal": false, "impactWarning": "ほかの9人の新入社員から、同じ問い合わせが続いてしまいます。", "explanation": "原因は本人ではなく研修資料にあるので、資料を使うほかの人にも同じことが起きます。" },
+        { "id": "s3-c", "label": "打ちまちがいの名前 portal.corp.exmaple も、社内DNSに登録しておく", "isOptimal": false, "impactWarning": "まちがった名前が使われ続け、あとでポータルを移すときに登録の直しもれが起きて、つながらなくなる原因になります。", "explanation": "まちがいに合わせて登録を増やすより、まちがいのもとになっている資料を直すほうが確実です。" }
+      ],
+      "detail": "問い合わせの原因が「みんなが見る資料」にあるときは、1人を助けて終わりにせず、資料を直すのが一番の再発防止です。手順書やマニュアルに載せるアドレスは、実際に開いて確かめたものをコピーして使うと、打ちまちがいを防げます。",
+      "keyTakeaway": "原因が資料の誤りなら、資料を直して、同じ資料を使う人にも知らせましょう。"
+    }
+  ]
+}

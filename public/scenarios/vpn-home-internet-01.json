@@ -1,0 +1,68 @@
+{
+  "id": "vpn-home-internet-01",
+  "title": "自宅からVPNにつながらない（自宅のネットの不調）",
+  "level": "Entry-IT担当基礎",
+  "domains": ["VPN_FIREWALL_PROXY"],
+  "overview": "在宅勤務の社員1人から「朝からVPN（自宅から社内に安全につなぐしくみ）につながらない」と電話がありました。ほかの在宅勤務の社員は、ふつうにVPNを使えています。",
+  "nodes": [
+    { "id": "pc-home", "label": "在宅PC", "kind": "client", "segment": "社員の自宅", "specs": { "VPNソフト": "「サーバーに接続できません」と表示" } },
+    { "id": "rt-home", "label": "自宅のルーター", "kind": "router", "segment": "社員の自宅", "specs": { "ランプ": "インターネットのランプが赤く点灯" } },
+    { "id": "inet", "label": "インターネット", "kind": "internet", "segment": "インターネット" },
+    { "id": "vpn-gw", "label": "VPNゲートウェイ", "kind": "vpnGateway", "segment": "会社", "specs": { "ほかの在宅社員": "問題なく接続中" } },
+    { "id": "srv", "label": "社内システム", "kind": "server", "segment": "会社" }
+  ],
+  "edges": [
+    { "id": "e-pc-rt", "source": "pc-home", "target": "rt-home", "linkType": "wifi", "notes": "自宅のWi-Fi" },
+    { "id": "e-rt-inet", "source": "rt-home", "target": "inet", "linkType": "wan", "notes": "自宅の回線" },
+    { "id": "e-inet-vpn", "source": "inet", "target": "vpn-gw", "linkType": "wan" },
+    { "id": "e-vpn-srv", "source": "vpn-gw", "target": "srv", "linkType": "ethernet" },
+    { "id": "e-pc-vpn", "source": "pc-home", "target": "vpn-gw", "linkType": "vpnTunnel", "notes": "VPN" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "どこまでつながっているか確かめる",
+      "symptomObserved": "VPNソフトには「サーバーに接続できません」と出ています。ほかの在宅勤務の社員は、同じVPNを問題なく使えています。",
+      "affectedNodeIds": ["pc-home", "vpn-gw"],
+      "affectedEdgeIds": ["e-pc-vpn"],
+      "checkPrompt": "最初に本人に試してもらうこととして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "VPNを使わずに、ふつうのWebサイト（ニュースサイトなど）が開けるかを試してもらう", "isOptimal": true, "explanation": "ほかの社員はVPNを使えているので、会社側のVPNの入り口は動いています。VPNは自宅のインターネットの上を通るので、自宅のインターネットが使えなければVPNもつながりません。ふつうのサイトが開けるかを見れば、自宅側の問題かどうかを1回で確かめられます。" },
+        { "id": "s1-b", "label": "会社のVPNゲートウェイを再起動する", "isOptimal": false, "impactWarning": "今VPNを使っている在宅勤務の社員全員の通信が切れてしまいます。", "explanation": "ほかの在宅勤務の社員はVPNを使えているので、VPNゲートウェイは正常に動いています。" },
+        { "id": "s1-c", "label": "本人のPCを会社に送ってもらい、調べる", "isOptimal": false, "impactWarning": "PCが届くまでの数日間、本人は仕事ができなくなってしまいます。", "explanation": "まずは電話で、本人にその場で試してもらえることから確かめましょう。" }
+      ],
+      "detail": "VPNは、自宅のインターネット回線の上に、会社までの「専用のトンネル」を作るしくみです。そのため、自宅のインターネットが使えないときは、VPNもつながりません。VPNの問い合わせでは、まず「VPNなしでインターネットが使えるか」を確かめると、自宅側と会社側のどちらに原因があるかを分けられます。",
+      "keyTakeaway": "VPNがつながらないときは、まずVPNなしでWebサイトが開けるか確かめてもらいましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "自宅のネットの様子を見る",
+      "symptomObserved": "本人に試してもらうと、ニュースサイトも開けませんでした。自宅のルーターを見てもらうと、インターネットのランプが赤く点いていました。家族のスマホも、家のWi-Fiではネットが使えないそうです。",
+      "affectedNodeIds": ["rt-home"],
+      "affectedEdgeIds": ["e-rt-inet"],
+      "checkPrompt": "次にお願いすることとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "自宅のルーターの電源を入れ直してもらい、それでも直らなければ、契約しているインターネット会社に問い合わせてもらう", "isOptimal": true, "explanation": "家族のスマホも使えないので、原因は本人のPCではなく、自宅のルーターか回線にあります。自宅のルーターは本人の家の機器なので、電源の入れ直しで本人が直せることがよくあります。それでも直らなければ、回線を契約している会社に相談するのが次の手です。" },
+        { "id": "s2-b", "label": "本人のPCのネットワーク設定を、電話で説明しながら変えてもらう", "isOptimal": false, "impactWarning": "設定を変えたことで、自宅のネットが直ったあともPCがつながらなくなるおそれがあります。", "explanation": "家族のスマホも使えないので、PCの設定は原因ではありません。" },
+        { "id": "s2-c", "label": "会社のファイアウォールの設定を確かめる", "isOptimal": false, "impactWarning": "関係のない設定を調べたり触ったりすると時間がかかるうえ、ほかの社員に影響が出るおそれがあります。", "explanation": "ニュースサイトも開けないので、通信は会社まで届いていません。会社の設定を見る前に、自宅側を直す必要があります。" }
+      ],
+      "detail": "家庭用のルーターは、長く動き続けると調子が悪くなることがあり、電源の入れ直しで直ることがよくあります。ランプの色や点き方の意味は機種ごとに違うので、説明書やインターネット会社の案内で確かめてもらうと確実です。会社の機器と違って、自宅の機器は本人が操作してよいものです。",
+      "keyTakeaway": "自宅のネットが原因のときは、自宅のルーターの電源の入れ直しをお願いしてみましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "ルーターの電源を入れ直すと、インターネットのランプが緑になり、ニュースサイトもVPNもつながるようになりました。",
+      "affectedNodeIds": ["pc-home", "srv"],
+      "affectedEdgeIds": ["e-pc-vpn"],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "VPNで社内システムが使えるか確かめてもらい、在宅勤務の案内に「VPNがつながらないときは、まずWebサイトが開けるか試す」と書き足す", "isOptimal": true, "explanation": "VPNから社内システムまで使えれば、仕事に戻れたと確かめられます。今回のように自宅側が原因のことは多いので、最初に試すことを案内しておけば、社員が自分で切り分けられ、早く解決できます。" },
+        { "id": "s3-b", "label": "直ったので、何も残さずに完了にする", "isOptimal": false, "impactWarning": "同じ問い合わせが来るたびに、また一から確かめることになってしまいます。", "explanation": "よくある原因と確かめ方を残しておくと、次の対応が早くなります。" },
+        { "id": "s3-c", "label": "自宅のネットが不調なときのために、全員にモバイルルーターを配る", "isOptimal": false, "impactWarning": "大きな費用がかかるうえ、配る準備や管理の手間も増えてしまいます。", "explanation": "自宅のネットの不調は、ルーターの入れ直しで直ることが多いです。全員に機器を配る前に、困ったときの代わりの手段（出社するなど）を案内すれば十分なことがほとんどです。" }
+      ],
+      "detail": "社員が自分で確かめられる手順を案内しておくと、問い合わせの前に解決できることが増えます。「まずこれを試す」という短いチェックリストは、問い合わせる側にも受ける側にも役立ちます。",
+      "keyTakeaway": "よくある原因は案内にまとめて、社員が自分で切り分けられるようにしましょう。"
+    }
+  ]
+}
