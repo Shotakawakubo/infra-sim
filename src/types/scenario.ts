@@ -65,6 +65,8 @@ export interface Step {
   affectedEdgeIds: string[];
   checkPrompt: string;
   choices: Choice[];
+  /** 「くわしい解説」：このステップで使う用語やしくみの説明。正解したあとに表示する。 */
+  detail?: string;
   keyTakeaway: string;
 }
 

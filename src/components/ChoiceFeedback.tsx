@@ -3,10 +3,11 @@ import type { Choice } from "../types/scenario";
 interface Props {
   choice: Choice;
   keyTakeaway: string;
+  detail?: string;
 }
 
 /** 選んだ選択肢の判定結果。色だけに頼らず、アイコンと見出し文言を必ず併記する。 */
-export function ChoiceFeedback({ choice, keyTakeaway }: Props) {
+export function ChoiceFeedback({ choice, keyTakeaway, detail }: Props) {
   if (choice.isOptimal) {
     return (
       <div role="status" className="rounded-lg border-2 border-emerald-600 bg-emerald-50 p-4">
@@ -16,7 +17,13 @@ export function ChoiceFeedback({ choice, keyTakeaway }: Props) {
           </span>
           よい判断です！
         </p>
-        <p className="mt-2 text-slate-800">{choice.explanation}</p>
+        <p className="mt-2 leading-relaxed text-slate-800">{choice.explanation}</p>
+        {detail && (
+          <div className="mt-3 rounded-md bg-white/80 p-3 ring-1 ring-sky-200">
+            <p className="text-xs font-bold tracking-wide text-sky-700">📘 くわしい解説</p>
+            <p className="mt-1 leading-relaxed text-slate-800">{detail}</p>
+          </div>
+        )}
         <div className="mt-3 rounded-md bg-white/80 p-3 ring-1 ring-emerald-200">
           <p className="text-xs font-bold tracking-wide text-emerald-700">💡 覚えておきたいポイント</p>
           <p className="mt-1 font-semibold text-slate-900">{keyTakeaway}</p>
@@ -39,7 +46,7 @@ export function ChoiceFeedback({ choice, keyTakeaway }: Props) {
           <p className="mt-1 text-slate-900">{choice.impactWarning}</p>
         </div>
       )}
-      <p className="mt-2 text-slate-800">{choice.explanation}</p>
+      <p className="mt-2 leading-relaxed text-slate-800">{choice.explanation}</p>
       <p className="mt-2 text-sm text-red-800">ほかの選択肢を選んで、もう一度考えてみましょう。</p>
     </div>
   );

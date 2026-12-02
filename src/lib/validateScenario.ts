@@ -95,6 +95,8 @@ export function validateScenario(raw: unknown, label = "scenario"): ValidationRe
       for (const k of ["title", "symptomObserved", "checkPrompt", "keyTakeaway"] as const) {
         if (!isStr(s[k])) err(`${where} の ${k} が空、または文字列ではない`);
       }
+      if (s.detail !== undefined && typeof s.detail !== "string") err(`${where} の detail が文字列ではない`);
+      else if (!isStr(s.detail)) warn(`${where} に detail（くわしい解説）がない`);
       // 5. affected ids
       if (!isStrArr(s.affectedNodeIds)) err(`${where} の affectedNodeIds が文字列配列ではない`);
       else for (const id of s.affectedNodeIds) if (!nodeIds.has(id)) err(`${where} の affectedNodeIds に存在しないID: ${id}`);

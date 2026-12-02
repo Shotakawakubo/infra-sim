@@ -100,7 +100,7 @@ export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) 
 
       {last && (
         <div id="choice-feedback">
-          <ChoiceFeedback choice={last} keyTakeaway={step.keyTakeaway} />
+          <ChoiceFeedback choice={last} keyTakeaway={step.keyTakeaway} detail={step.detail} />
         </div>
       )}
 
