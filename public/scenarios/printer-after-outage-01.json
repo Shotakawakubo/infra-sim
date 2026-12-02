@@ -1,0 +1,78 @@
+{
+  "id": "printer-after-outage-01",
+  "title": "計画停電明けに、複合機から印刷できない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["AUTH_ENDPOINT_PERIPHERAL"],
+  "overview": "土曜日にビル全体の計画停電があった。月曜の朝、総務部から「複合機に印刷できない」と問い合わせがあった。コピーやFAXは複合機だけで使えている。",
+  "nodes": [
+    { "id": "pc-soumu", "label": "総務部PC", "kind": "client", "segment": "総務VLAN 30", "specs": { "プリンタの宛先": "192.168.30.200（IPアドレスを直接指定）" } },
+    { "id": "sw-3f", "label": "3F L2スイッチ", "kind": "l2switch", "segment": "総務VLAN 30" },
+    { "id": "mfp", "label": "総務部複合機", "kind": "printer", "segment": "総務VLAN 30", "specs": { "IPアドレスの設定": "DHCP（自動取得）" } },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN30ゲートウェイ": "192.168.30.1" } },
+    { "id": "dhcp01", "label": "DHCPサーバー", "kind": "dhcpServer", "segment": "サーバーVLAN 100", "specs": { "VLAN30の貸出範囲": "192.168.30.150〜192.168.30.249", "リース期間": "1日" } }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-soumu", "target": "sw-3f", "linkType": "ethernet" },
+    { "id": "e-mfp-sw", "source": "mfp", "target": "sw-3f", "linkType": "ethernet" },
+    { "id": "e-sw-core", "source": "sw-3f", "target": "l3-core", "linkType": "trunk" },
+    { "id": "e-core-dhcp", "source": "l3-core", "target": "dhcp01", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "影響範囲を絞る",
+      "symptomObserved": "総務部の全員（10名）が印刷できない。印刷の指示はPCのプリンタ一覧で「エラー」のまま止まっている。複合機の操作パネルは、いつもどおりの待機画面。",
+      "affectedNodeIds": ["pc-soumu", "mfp"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "次に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "複合機の操作パネルで、ネットワーク設定（今のIPアドレス）を確認する", "isOptimal": true, "explanation": "コピーが使えるので複合機本体は動いていて、全員が印刷できないので、PCから複合機への通信（宛先）を疑う。停電明けは機器のIPアドレスが変わっていることがあり、パネルで見るだけなら業務影響もない。" },
+        { "id": "s1-b", "label": "全員のPCのプリンタドライバを削除して入れ直す", "isOptimal": false, "impactWarning": "全員分の作業に時間がかかり、その間は総務部の印刷業務が止まったままになる。", "explanation": "全員同時に起きているので、各PCの個別の問題ではない。" },
+        { "id": "s1-c", "label": "複合機の電源を切って入れ直す", "isOptimal": false, "impactWarning": "処理中のFAX受信やコピーが中断し、受信中のFAXが失われることがある。", "explanation": "パネルは通常どおりで、停電明けにすでに起動し直している。" }
+      ],
+      "keyTakeaway": "「本体は動く・ネットワーク経由だけ使えない」なら、まずネットワーク設定（IPアドレス）を見る。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "宛先と実際のアドレスを比べる",
+      "symptomObserved": "複合機のパネルでは、IPアドレスが 192.168.30.215（DHCPで自動取得）と表示された。PCのプリンタ設定の宛先は 192.168.30.200 のまま。",
+      "affectedNodeIds": ["pc-soumu", "mfp", "dhcp01"],
+      "affectedEdgeIds": ["e-pc-sw", "e-mfp-sw"],
+      "checkPrompt": "原因として最も可能性が高いのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "停電で電源が切れている間にリース期間が切れ、複合機が起動時に別のアドレスを受け取った", "isOptimal": true, "explanation": "PCは決まった宛先（.200）に送り続けるので、複合機のアドレスが変わると届かなくなる。宛先として指定される機器を、自動取得のまま使っていたことが根本原因。" },
+        { "id": "s2-b", "label": "停電で複合機のネットワーク部品が故障した", "isOptimal": false, "impactWarning": "故障と判断して修理を手配すると、修理を待つ間ずっと印刷できない。", "explanation": "パネルにIPアドレスが表示されていて、ネットワークには参加できている。" },
+        { "id": "s2-c", "label": "停電で、PCのプリンタ設定が消えた", "isOptimal": false, "impactWarning": "全員分のプリンタを設定し直すと、半日近く総務部の印刷業務が止まる。", "explanation": "PCの設定は .200 のまま残っていて、変わったのは複合機の方。" }
+      ],
+      "keyTakeaway": "宛先として使われる機器（プリンタ・サーバー）のアドレスが変わると、使う側が全員止まる。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "アドレスが変わらないようにする",
+      "symptomObserved": "DHCPサーバーを見ると、192.168.30.200 は停電明けにつないだ別のPCに貸し出されていた。",
+      "affectedNodeIds": ["mfp", "dhcp01"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "DHCPサーバーで、複合機のMACアドレスに 192.168.30.215 を「予約」して固定し、PC側のプリンタの宛先を .215 に変更する", "isOptimal": true, "explanation": "予約すれば、複合機は停電や再起動のあとも毎回同じアドレスを受け取る。PC側は宛先を1か所変えるだけなので、ドライバを入れ直す必要はない。" },
+        { "id": "s3-b", "label": "複合機に 192.168.30.200 を手動（固定）で設定する", "isOptimal": false, "impactWarning": ".200 はすでに別のPCに貸し出されているので、アドレスが重複して複合機とそのPCの両方の通信が不安定になる。", "explanation": "DHCPの貸出範囲内のアドレスを、手動で設定してはいけない。" },
+        { "id": "s3-c", "label": "全員のPCのプリンタの宛先を .215 に変更するだけで終える", "isOptimal": false, "impactWarning": "次の停電や長期休暇明けに複合機のアドレスがまた変わり、同じ障害が繰り返される。", "explanation": "当面は直るが、アドレスが変わる原因（自動取得のまま）が残る。" }
+      ],
+      "keyTakeaway": "プリンタやサーバーなど「宛先になる機器」は、DHCPの予約か固定IPでアドレスを固定する。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "予約と宛先の変更の後、総務部の全員が印刷できるようになった。",
+      "affectedNodeIds": ["pc-soumu", "mfp"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "総務部で印刷とスキャン（フォルダへの保存）を確認し、同じ停電を経た他フロアの複合機や機器のアドレスも確認して、停電明けの確認手順に加える", "isOptimal": true, "explanation": "停電は全館に影響するので、他フロアの複合機でも同じことが起きている可能性がある。スキャンは複合機からPCやサーバーへの逆向きの通信なので、印刷とは別に確認が必要。" },
+        { "id": "s4-b", "label": "印刷できたので完了とする", "isOptimal": false, "impactWarning": "他フロアの複合機やスキャンが使えないまま放置され、問い合わせが続く。", "explanation": "停電は全館のイベントなので、1台直しただけでは終わらない。" },
+        { "id": "s4-c", "label": "次の停電に備えて、全機器のアドレス設定を固定IPに一斉変更しておく", "isOptimal": false, "impactWarning": "一斉変更で設定ミスや重複が起きると、停電明けに大規模な障害になる。", "explanation": "アドレスの固定が必要なのは、宛先になる機器だけ。" }
+      ],
+      "keyTakeaway": "停電など全館のイベントの後は、同じ影響を受けた他の機器まで確認して締める。"
+    }
+  ]
+}

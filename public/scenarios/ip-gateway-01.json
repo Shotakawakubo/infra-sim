@@ -1,0 +1,65 @@
+{
+  "id": "ip-gateway-01",
+  "title": "別フロアのサーバーにだけ届かない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["IP_ROUTING"],
+  "overview": "席替えに合わせて入れ替えた経理部のPC1台だけ、サーバー室の会計システムに接続できない。同じフロアの複合機には印刷できる。",
+  "nodes": [
+    { "id": "pc-acc05", "label": "経理部PC", "kind": "client", "segment": "経理VLAN 20", "specs": { "IPアドレス": "192.168.20.55/24", "デフォルトゲートウェイ": "192.168.20.254（手動設定）", "DNSサーバー": "192.168.100.10" } },
+    { "id": "sw-2f", "label": "2F L2スイッチ", "kind": "l2switch", "segment": "経理VLAN 20" },
+    { "id": "mfp-2f", "label": "2F複合機", "kind": "printer", "segment": "経理VLAN 20", "specs": { "IPアドレス": "192.168.20.200" } },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN20ゲートウェイ": "192.168.20.1", "VLAN100ゲートウェイ": "192.168.100.1" } },
+    { "id": "app-acc", "label": "会計システム", "kind": "server", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.40" } }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-acc05", "target": "sw-2f", "linkType": "ethernet" },
+    { "id": "e-mfp-sw", "source": "mfp-2f", "target": "sw-2f", "linkType": "ethernet" },
+    { "id": "e-sw-core", "source": "sw-2f", "target": "l3-core", "linkType": "trunk" },
+    { "id": "e-core-app", "source": "l3-core", "target": "app-acc", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "影響範囲を絞る",
+      "symptomObserved": "会計システムを開くとタイムアウトになる。同じ部署の他のPCは使えている。このPCから2F複合機への印刷はできる。",
+      "affectedNodeIds": ["pc-acc05", "app-acc"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "次に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "PCで ipconfig を実行し、IPアドレス・サブネットマスク・デフォルトゲートウェイを確認する", "isOptimal": true, "explanation": "同じセグメントの複合機とは通信でき、別セグメントのサーバーにだけ届かないので、セグメントの出口であるゲートウェイの設定が最有力。端末の設定を見るだけなので業務影響もない。" },
+        { "id": "s1-b", "label": "会計システムのサーバーを再起動する", "isOptimal": false, "impactWarning": "他の社員が入力中のデータが失われ、経理部全体の会計業務が止まる。", "explanation": "他のPCからは使えているので、サーバー側は正常と判断できる。" },
+        { "id": "s1-c", "label": "コアL3スイッチを再起動する", "isOptimal": false, "impactWarning": "全フロア・全サーバーの通信が数分間止まる。", "explanation": "他のPCは同じL3スイッチを通って会計システムを使えている。" },
+        { "id": "s1-d", "label": "PCのLANケーブルを新品に交換する", "isOptimal": false, "impactWarning": "交換中はこのPCの通信が切れ、作業中のファイルを保存できなくなることがある。", "explanation": "複合機には印刷できているので、ケーブルなどの物理的な接続は正常。" }
+      ],
+      "keyTakeaway": "「同じセグメントは通る・別セグメントだけ通らない」は、ゲートウェイを疑うサイン。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "ゲートウェイの設定を確かめる",
+      "symptomObserved": "ipconfig の結果は IPアドレス 192.168.20.55 / 255.255.255.0、デフォルトゲートウェイ 192.168.20.254。同じ部署の他のPCは、ゲートウェイが 192.168.20.1 になっている。",
+      "affectedNodeIds": ["pc-acc05", "l3-core"],
+      "affectedEdgeIds": ["e-pc-sw", "e-sw-core"],
+      "checkPrompt": "原因と対処として正しいのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "ゲートウェイがL3スイッチのVLAN20側のアドレス（192.168.20.1）と違うので、PCの設定を自動取得（DHCP）に戻す", "isOptimal": true, "explanation": "192.168.20.254 には機器がなく、別セグメント宛ての通信の出口がない状態。入れ替え時に設定を手で写し間違えたと考えられる。" },
+        { "id": "s2-b", "label": "L3スイッチのVLAN20のゲートウェイアドレスを 192.168.20.254 に変更する", "isOptimal": false, "impactWarning": "VLAN20の他の全端末が別セグメントに出られなくなり、経理部全体が止まる。", "explanation": "1台の誤った設定に、全員が使う共通設備を合わせるのは逆。" },
+        { "id": "s2-c", "label": "会計システムのサーバーに、VLAN20へ戻るための経路を追加する", "isOptimal": false, "impactWarning": "変更申請なしにサーバーの経路を変えると、他部署からの通信にも影響が出るおそれがある。", "explanation": "問題はPC側の出口の設定で、サーバー側の経路は正常（他のPCは使えている）。" }
+      ],
+      "keyTakeaway": "ゲートウェイは「そのVLANのL3スイッチ（ルーター）のアドレス」。手動設定の写し間違いに注意。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "自動取得に戻すとゲートウェイが 192.168.20.1 になり、会計システムに接続できた。席替えでは、同じ手順で他に5台のPCも入れ替えている。",
+      "affectedNodeIds": ["pc-acc05", "app-acc"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "会計システムへのログインと入力を本人に確認してもらい、同じ日に入れ替えた他の5台の設定も確認して、記録を残す", "isOptimal": true, "explanation": "同じ手順で入れ替えた端末には、同じ誤りがある可能性が高い。問い合わせが来る前に確認すれば、業務影響を未然に防げる。" },
+        { "id": "s3-b", "label": "ping が通ったので対応完了とする", "isOptimal": false, "impactWarning": "システムに実際にログイン・入力できるかは未確認のまま。締め日などの忙しい時期に問題が発覚することがある。", "explanation": "ping の成功と、業務システムが使えることは別の話。" },
+        { "id": "s3-c", "label": "再発防止のため、全PCのIP設定を手動の固定IPに統一する", "isOptimal": false, "impactWarning": "全台の設定作業中は業務が止まり、手作業による設定ミス（今回の原因そのもの）も増える。", "explanation": "誤りを減らすなら、手動ではなく自動取得（DHCP）にそろえる方がよい。" }
+      ],
+      "keyTakeaway": "原因が「作業手順」にあるときは、同じ手順で作業した他の端末も確認する。"
+    }
+  ]
+}

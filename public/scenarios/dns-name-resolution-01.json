@@ -1,0 +1,65 @@
+{
+  "id": "dns-name-resolution-01",
+  "title": "IPでは届くのに名前ではファイルサーバーに入れない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["DNS_DHCP"],
+  "overview": "営業部の1台だけ、\\\\fs01 で共有フォルダを開けない。他の社員は問題なく使えている。",
+  "nodes": [
+    { "id": "pc-sales01", "label": "営業部PC", "kind": "client", "segment": "営業VLAN 10", "specs": { "IPアドレス": "192.168.10.25/24", "DNSサーバー": "8.8.8.8（手動設定）" } },
+    { "id": "sw-floor", "label": "フロアL2スイッチ", "kind": "l2switch", "segment": "営業VLAN 10" },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN10ゲートウェイ": "192.168.10.1" } },
+    { "id": "dns01", "label": "社内DNS", "kind": "dnsServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.10" } },
+    { "id": "fs01", "label": "ファイルサーバー fs01", "kind": "fileServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.20" } }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-sales01", "target": "sw-floor", "linkType": "ethernet" },
+    { "id": "e-sw-core", "source": "sw-floor", "target": "l3-core", "linkType": "trunk" },
+    { "id": "e-core-dns", "source": "l3-core", "target": "dns01", "linkType": "ethernet" },
+    { "id": "e-core-fs", "source": "l3-core", "target": "fs01", "linkType": "ethernet" },
+    { "id": "e-pc-dns", "source": "pc-sales01", "target": "dns01", "linkType": "logical", "notes": "名前解決の問い合わせ" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "影響範囲を絞る",
+      "symptomObserved": "\\\\fs01 を開くと「ネットワークパスが見つかりません」と出る。同じ部署の他のPCは開ける。",
+      "affectedNodeIds": ["pc-sales01", "fs01"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最初に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "PCから \\\\192.168.100.20 （IPアドレス指定）で開けるか試す", "isOptimal": true, "explanation": "IPで開ければ経路とサーバーは正常で、名前解決に原因を絞れる。1回の確認で範囲を大きく狭められる。" },
+        { "id": "s1-b", "label": "ファイルサーバーを再起動する", "isOptimal": false, "impactWarning": "他の社員は使えているため、再起動すると全員の作業中ファイルが閉じられ、業務が止まる。", "explanation": "1台だけの症状なので、サーバー側を触る根拠がない。" },
+        { "id": "s1-c", "label": "フロアL2スイッチのケーブルを差し直す", "isOptimal": false, "impactWarning": "同じスイッチに繋がる他の端末の通信も瞬断する。", "explanation": "他のPCは同じスイッチ経由で使えているため、優先度は低い。" }
+      ],
+      "keyTakeaway": "「1台だけか全員か」と「IPなら通るか」の2点で、原因の層を素早く絞れる。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "名前解決の設定を確認する",
+      "symptomObserved": "IPアドレス指定なら共有フォルダを開けた。",
+      "affectedNodeIds": ["pc-sales01", "dns01"],
+      "affectedEdgeIds": ["e-pc-dns"],
+      "checkPrompt": "次に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "PCのDNSサーバー設定が社内DNS（192.168.100.10）になっているか確認する", "isOptimal": true, "explanation": "このPCは外部DNS（8.8.8.8）を手動設定しており、社内の名前 fs01 を解決できない。DHCPによる自動取得に戻すのが正しい対処。" },
+        { "id": "s2-b", "label": "社内DNSサーバーのサービスを再起動する", "isOptimal": false, "impactWarning": "再起動中は全社で名前解決が止まり、メールや業務システムにも影響する。", "explanation": "他のPCは名前で開けているので、DNSサーバー自体は正常と判断できる。" },
+        { "id": "s2-c", "label": "hostsファイルに fs01 のIPを書き込む", "isOptimal": false, "impactWarning": "サーバーのIP変更時に、このPCだけ繋がらなくなる隠れた原因になる。", "explanation": "その場しのぎで根本原因（DNS設定ミス）が残る。" }
+      ],
+      "keyTakeaway": "「IPでは通るが名前で通らない」ときは、まず端末のDNSサーバー設定を確認する。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "復旧確認と再発防止",
+      "symptomObserved": "DNSサーバー設定を「自動取得（DHCP）」に戻すと、\\\\fs01 で共有フォルダを開けるようになった。利用者に聞くと「ネットが遅いと思って、ネットの記事を見て8.8.8.8に変えた」とのこと。",
+      "affectedNodeIds": ["pc-sales01", "dns01"],
+      "affectedEdgeIds": ["e-pc-dns"],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "社内システム・メール・Webが名前で使えることを利用者と一緒に確認し、ネットワーク設定を自分で変えないよう伝えて対応記録を残す", "isOptimal": true, "explanation": "共有フォルダ以外にも社内の名前を使うサービスがあるため、利用者の業務全体で確認して締める。原因が利用者の操作なので、再発防止の声かけと記録までが対応になる。" },
+        { "id": "s3-b", "label": "共有フォルダが開けたので、その場で対応完了とする", "isOptimal": false, "impactWarning": "業務システムやプリンタなど、社内の名前で接続する他のサービスが未確認のまま残り、後から別の問い合わせとして再発する。", "explanation": "直したもの以外への影響を確認していない。原因が利用者の設定変更なので、伝えないと同じことが起きる。" },
+        { "id": "s3-c", "label": "全社のPCで、DNS設定を利用者が変更できないようにする設定をすぐに一斉配布する", "isOptimal": false, "impactWarning": "検証せずに全台へ配布すると、例外設定が必要な端末（検証機・開発端末など）が業務できなくなるおそれがある。", "explanation": "再発防止策として検討する価値はあるが、1台の事象を受けて即日全社に適用するのは影響が大きい。まず記録に残し、計画的に検討する。" }
+      ],
+      "keyTakeaway": "直ったら「利用者の業務全体で確認」「原因を本人に伝える」「記録を残す」の3点で締める。"
+    }
+  ]
+}

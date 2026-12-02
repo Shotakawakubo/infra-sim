@@ -1,0 +1,83 @@
+{
+  "id": "account-lockout-02",
+  "title": "特定の社員だけ、何度もアカウントがロックされる",
+  "level": "Standard-現場切り分け",
+  "domains": ["AUTH_ENDPOINT_PERIPHERAL"],
+  "overview": "営業部の社員1名から「朝からファイルサーバーとメールに入れない。一度ロックを解除してもらったが、30分ほどでまた入れなくなった」と問い合わせがあった。PCには朝のロック前にサインイン済みで、PC上の作業は続けられている。他の社員は問題ない。この社員は昨日、パスワードの定期変更をした。",
+  "nodes": [
+    { "id": "pc-user", "label": "本人のPC", "kind": "client", "segment": "本人の端末", "specs": { "アカウント": "sales015", "PCへのサインイン": "朝のロック前に済んでいる" } },
+    { "id": "phone", "label": "会社支給スマホ", "kind": "client", "segment": "本人の端末", "specs": { "メールアプリ": "会社のメールを設定済み（パスワード保存）" } },
+    { "id": "sw-core", "label": "社内スイッチ", "kind": "l3switch", "segment": "社内ネットワーク" },
+    { "id": "ap", "label": "社員用無線AP", "kind": "accessPoint", "segment": "社内ネットワーク", "specs": { "社員用Wi-Fiのアドレス範囲": "192.168.80.0/24" } },
+    { "id": "auth01", "label": "認証サーバー", "kind": "authServer", "segment": "サーバーVLAN 100", "specs": { "ロックの条件": "パスワード10回失敗で30分ロック" } },
+    { "id": "mail01", "label": "メールサーバー", "kind": "server", "segment": "サーバーVLAN 100", "specs": { "認証": "認証サーバーで確認" } },
+    { "id": "fs01", "label": "ファイルサーバー", "kind": "fileServer", "segment": "サーバーVLAN 100" }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-user", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-phone-ap", "source": "phone", "target": "ap", "linkType": "wifi" },
+    { "id": "e-ap-sw", "source": "ap", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-sw-auth", "source": "sw-core", "target": "auth01", "linkType": "ethernet" },
+    { "id": "e-sw-mail", "source": "sw-core", "target": "mail01", "linkType": "ethernet" },
+    { "id": "e-sw-fs", "source": "sw-core", "target": "fs01", "linkType": "ethernet" },
+    { "id": "e-mail-auth", "source": "mail01", "target": "auth01", "linkType": "logical" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "ロックが繰り返される理由を考える",
+      "symptomObserved": "認証サーバーで確認すると、アカウント sales015 は「ロック中」。解除しても約30分でまたロックされる。本人は「解除してもらってからは、一度もログインしようとしていない」と言っている。",
+      "affectedNodeIds": ["pc-user", "auth01"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "この状況から考えられることとして、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "本人以外の何か（別の端末やアプリ）が、古いパスワードで自動的にログインを繰り返している", "isOptimal": true, "explanation": "本人が操作していないのにロックが繰り返されるので、パスワードを保存した端末やアプリの自動接続を疑う。昨日パスワードを変えているので、古いパスワードがどこかに残っている可能性が高い。" },
+        { "id": "s1-b", "label": "外部から不正アクセス（パスワードの総当たり攻撃）を受けているので、アカウントを即時無効化して全社に警報を出す", "isOptimal": false, "impactWarning": "本人の業務が終日止まり、全社に不要な混乱が起きる。", "explanation": "可能性はゼロではないが、パスワード変更直後の1名だけという状況では、まず保存されたパスワードを疑うのが順序。" },
+        { "id": "s1-c", "label": "ロックの条件（10回）が厳しすぎるので、回数を増やす", "isOptimal": false, "impactWarning": "条件を緩めると、全社のアカウントがパスワードの総当たり攻撃に弱くなる。", "explanation": "他の社員は問題ない。1名だけの事象なので、設定値の問題ではない。" }
+      ],
+      "keyTakeaway": "「本人は操作していないのにロック」なら、どこかに残った古いパスワードの自動ログインを疑う。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "失敗の送信元をたどる",
+      "symptomObserved": "認証サーバーのログで、ロックの原因になった失敗を見ると、ほぼすべてがメールサーバー経由で、接続元は社員用Wi-Fiのアドレス 192.168.80.47 だった。",
+      "affectedNodeIds": ["auth01", "mail01"],
+      "affectedEdgeIds": ["e-mail-auth"],
+      "checkPrompt": "次に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "192.168.80.47 がどの端末かを、DHCPの貸出記録などで調べ、本人にスマホやタブレットのメール設定がないか聞く", "isOptimal": true, "explanation": "失敗は社員用Wi-Fiの端末からメールサーバー経由で来ているので、PCではなく無線でつながるモバイル端末の可能性が高い。貸出記録で端末名やMACアドレスを調べれば特定できる。" },
+        { "id": "s2-b", "label": "メールサーバーを再起動して、接続をリセットする", "isOptimal": false, "impactWarning": "全社員のメール送受信が止まる。", "explanation": "古いパスワードを持つ端末がある限り、再起動後もまた失敗が続く。" },
+        { "id": "s2-c", "label": "社員用Wi-Fiを一時停止して、どの端末か切り分ける", "isOptimal": false, "impactWarning": "無線で働く全社員の通信が止まる。", "explanation": "貸出記録で1台を特定できるので、全員を止める必要はない。" }
+      ],
+      "keyTakeaway": "認証ログの「送信元」を見ると、ロックを起こしている端末を特定できる。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "原因の端末を先に直す",
+      "symptomObserved": "192.168.80.47 は、本人の会社支給スマホだった。メールアプリには、パスワード変更前の古いパスワードが保存されていた。",
+      "affectedNodeIds": ["phone", "mail01"],
+      "affectedEdgeIds": ["e-phone-ap"],
+      "checkPrompt": "対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "スマホのメールアプリのパスワードを新しいものに更新してから、アカウントのロックを解除する", "isOptimal": true, "explanation": "先に古いパスワードでの接続を止めないと、解除してもすぐにまたロックされる。順番が大事。" },
+        { "id": "s3-b", "label": "ロックを解除して、本人にしばらく様子を見てもらう", "isOptimal": false, "impactWarning": "スマホが古いパスワードで接続を続けるので30分後にまたロックされ、本人の業務が何度も止まる。", "explanation": "原因を取り除かずに解除しても、同じことを繰り返すだけ。" },
+        { "id": "s3-c", "label": "本人のアカウントだけ、ロックの対象外にする", "isOptimal": false, "impactWarning": "このアカウントだけ総当たり攻撃でパスワードを破られやすくなり、侵入の入口になる。", "explanation": "例外設定は原因を隠すだけで、セキュリティを下げる。" }
+      ],
+      "keyTakeaway": "ロック解除は「原因の端末を直してから」。順番を逆にすると繰り返す。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "スマホのパスワードを更新してからロックを解除した。1時間たってもロックされず、ファイルサーバーとメールが使えている。",
+      "affectedNodeIds": ["pc-user", "phone", "auth01"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "本人に他の端末（タブレット・自宅PCなど）の保存パスワードも更新してもらい、全社向けのパスワード変更の案内に同じ注意を加え、ログで同様のロックが他にないか確認する", "isOptimal": true, "explanation": "パスワードの定期変更は全社員が行うので、案内を直さないと別の社員で同じ問い合わせが続く。ログで他のアカウントも見れば、同じ状態の社員に先回りして対応できる。" },
+        { "id": "s4-b", "label": "解決したので完了とする", "isOptimal": false, "impactWarning": "本人の他の端末（タブレットなど）にも古いパスワードが残っていれば、また突然ロックされる。", "explanation": "他の端末の有無を確認していない。" },
+        { "id": "s4-c", "label": "念のため、本人のパスワードをもう一度変更してもらう", "isOptimal": false, "impactWarning": "更新したばかりのスマホに再び古いパスワードが残り、同じロックが再発する。", "explanation": "パスワードを変える必要はなく、むしろ保存先をすべて更新し直す手間が増える。" }
+      ],
+      "keyTakeaway": "パスワード変更後のロックは「保存先をすべて更新」で防げる。案内に入れて全社の問い合わせを減らす。"
+    }
+  ]
+}

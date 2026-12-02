@@ -1,0 +1,76 @@
+{
+  "id": "l2-port-vlan-01",
+  "title": "会議室の有線LANだけつながらない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["L2_WIFI_PHYSICAL"],
+  "overview": "先週レイアウトを変えた第2会議室で、壁の有線LANポート「B-07」に会議用PCをつなぐと、社内システムにもインターネットにもつながらない。同じPCを自席の有線LANにつなぐと問題なく使える。",
+  "nodes": [
+    { "id": "pc-meet", "label": "会議用PC", "kind": "client", "segment": "第2会議室", "specs": { "IPアドレス": "169.254.88.10", "接続先": "壁ポート B-07" } },
+    { "id": "sw-2f", "label": "2F L2スイッチ", "kind": "l2switch", "segment": "2F 配線盤", "specs": { "ポート7（B-07）": "アクセス / VLAN 99", "ポート8（B-08）": "アクセス / VLAN 10", "VLAN 99 の用途": "使わないポートの退避用（どこにもつながらない）" } },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN10ゲートウェイ": "192.168.10.1", "DHCPリレー先": "192.168.100.5" } },
+    { "id": "dhcp01", "label": "DHCPサーバー", "kind": "dhcpServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.5" } }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-meet", "target": "sw-2f", "linkType": "ethernet", "notes": "B-07 → ポート7" },
+    { "id": "e-sw-core", "source": "sw-2f", "target": "l3-core", "linkType": "trunk" },
+    { "id": "e-core-dhcp", "source": "l3-core", "target": "dhcp01", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "場所の問題かを確かめる",
+      "symptomObserved": "PCのLANポートのランプは点灯している。ipconfig では、IPアドレスが 169.254.88.10 になっている。",
+      "affectedNodeIds": ["pc-meet"],
+      "affectedEdgeIds": ["e-pc-sw"],
+      "checkPrompt": "次に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "同じ会議室の別の壁ポート（B-08）につなぎ替えて、症状が変わるか試す", "isOptimal": true, "explanation": "PCは自席で使えるのでPC側は正常で、ポート単位の問題かどうかを1回で切り分けられる。つなぎ替えるのは会議用PC1台だけなので、他の利用者に影響しない。" },
+        { "id": "s1-b", "label": "2F L2スイッチを再起動する", "isOptimal": false, "impactWarning": "2Fフロア全員の通信が数分間止まる。", "explanation": "自席（2Fの別のポート）では使えているので、スイッチ全体の故障ではない。" },
+        { "id": "s1-c", "label": "DHCPサーバーを再起動する", "isOptimal": false, "impactWarning": "再起動中は、全社の端末がアドレスの取得・更新に失敗しうる。", "explanation": "自席ではアドレスを取得できているので、DHCPサーバーは正常。" }
+      ],
+      "keyTakeaway": "「この場所だけ」なら、まず隣のポートと比べて、ポート単位の問題かを見る。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "症状から原因の層を考える",
+      "symptomObserved": "B-08 につなぐと 192.168.10.x のアドレスが取れて、正常に使えた。B-07 に戻すと、また 169.254.x.x になる。",
+      "affectedNodeIds": ["sw-2f"],
+      "affectedEdgeIds": ["e-pc-sw"],
+      "checkPrompt": "B-07 の原因として、最も可能性が高いのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "スイッチのポート7が、どこにもつながらないVLANに設定されている", "isOptimal": true, "explanation": "リンクランプは点くのにDHCPでアドレスが取れないのは、物理的にはつながっているが、所属するVLANが違うときの典型的な症状。レイアウト変更のときの設定の戻し忘れが考えられる。" },
+        { "id": "s2-b", "label": "壁の中のケーブルが断線している", "isOptimal": false, "impactWarning": "断線と判断して配線工事を依頼すると、不要な工事費と日数がかかる。", "explanation": "断線ならリンクランプが点かないのが普通で、今回は点灯している。" },
+        { "id": "s2-c", "label": "スイッチのポート7が故障している", "isOptimal": false, "impactWarning": "故障と判断してスイッチ交換を手配すると、交換作業中に2F全体の通信が止まる。", "explanation": "まず設定（VLAN）を見るのが先。設定なら数分で直せる。" }
+      ],
+      "keyTakeaway": "「ランプは点く・アドレスが取れない」なら、VLAN設定の違いを疑う。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "問題のポートだけを直す",
+      "symptomObserved": "スイッチの設定を確認すると、ポート7 は VLAN 99、隣のポート8 は VLAN 10 だった。レイアウト変更の作業記録には「ポート7を一時的にVLAN 99へ退避」と書かれていた。",
+      "affectedNodeIds": ["sw-2f"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "ポート7だけを VLAN 10 のアクセスポートに戻し、変更内容を記録する", "isOptimal": true, "explanation": "変更を問題のポート1つに限れば、他のポートの利用者に影響しない。" },
+        { "id": "s3-b", "label": "ポート7をトランク（すべてのVLANを通す設定）にする", "isOptimal": false, "impactWarning": "会議室から誰でもサーバーや経理などすべてのVLANの通信に入れる状態になり、セキュリティ上危険。", "explanation": "端末をつなぐポートは、1つのVLANだけを通すアクセスポートにするのが基本。" },
+        { "id": "s3-c", "label": "スイッチを工場出荷状態に戻して、設定し直す", "isOptimal": false, "impactWarning": "作業中は2F全体の通信が止まり、他のポートのVLAN設定も失われる。", "explanation": "問題は1ポートの設定だけ。" }
+      ],
+      "keyTakeaway": "端末をつなぐポートはアクセスポート。直すのは問題のポートだけ。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "ポート7を VLAN 10 に戻すと、会議用PCは B-07 でも使えるようになった。",
+      "affectedNodeIds": ["pc-meet", "sw-2f"],
+      "affectedEdgeIds": ["e-pc-sw"],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "会議室で使う機器（PC・テレビ会議端末）を実際につないで確認し、レイアウト変更で退避した他のポートも作業記録と照らして確認する", "isOptimal": true, "explanation": "退避の戻し忘れが原因なので、同じ作業で触った他のポートにも戻し忘れがある可能性がある。次の会議の前に確認しておけば、会議直前のトラブルを防げる。" },
+        { "id": "s4-b", "label": "つながったので完了とする", "isOptimal": false, "impactWarning": "同じ作業で触った他のポートにも戻し忘れがあれば、次の会議の直前に同じ問い合わせが来る。", "explanation": "原因が作業ミスなので、作業した範囲を確認しないと再発しうる。" },
+        { "id": "s4-c", "label": "今後のために、スイッチの全ポートを VLAN 10 に統一する", "isOptimal": false, "impactWarning": "他部署や設備用に別のVLANを設定しているポートまで変わり、その機器が使えなくなる。", "explanation": "用途の違うポートを一律にそろえるのは危険。" }
+      ],
+      "keyTakeaway": "作業ミスが原因なら、同じ作業で触った範囲全体を確認する。"
+    }
+  ]
+}

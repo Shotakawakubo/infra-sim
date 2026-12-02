@@ -1,0 +1,36 @@
+# インフラ切り分けシミュレーター
+
+構成図を見ながら、障害の切り分け手順と判断根拠を練習する静的Webアプリ（React + TypeScript + Vite、GitHub Pages 配置）。
+
+## コマンド
+
+| コマンド | 内容 |
+| --- | --- |
+| `npm install` | 依存関係のインストール |
+| `npm run dev` | 開発サーバー（http://localhost:5173/） |
+| `npm test` | 単体テスト（集計ロジック・シナリオ検証） |
+| `npm run validate` | シナリオJSONの検証だけを実行 |
+| `npm run build` | 検証 → 型チェック → ビルド（`dist/`）。検証エラーが1件でもあれば失敗 |
+| `npm run preview` | ビルド結果の確認（http://localhost:4173/infra-sim/） |
+
+## シナリオの追加
+
+1. `public/scenarios/<id>.json` を作る（ファイル名と `id` を一致させる）
+2. `public/scenarios/index.json` に一覧用のエントリを追加する（`id` / `title` / `level` / `domains` は本体と同じ値）
+3. `npm run validate` で確認する
+
+型は `src/types/scenario.ts`、作成ルールは仕様書「7. シナリオ作成ルール」を参照。
+
+## デプロイ
+
+`main` への push で `.github/workflows/deploy.yml` が動き、GitHub Pages に公開される。
+初回のみ、リポジトリの Settings → Pages → Source を「GitHub Actions」にする。
+公開パスはリポジトリ名から自動で決まる（ローカルビルドの既定は `/infra-sim/`、変えるときは `VITE_BASE` を指定）。
+
+## 構成
+
+- `src/lib/validateScenario.ts` — シナリオ検証（ビルド前スクリプトと実行時の型ガードで共用）
+- `src/lib/progressStore.ts` — 進捗の記録・集計（純粋関数）と LocalStorage 読み書き（キー `infra-sim:progress:v1`）
+- `src/lib/weakDomains.ts` — 苦手領域（5ステップ以上・初回正答率70%未満、最大3件）と推奨シナリオ
+- `src/lib/layout.ts` — 構成図の自動レイアウト（segment ごとに段組み）
+- `src/components/TopologyDiagram.tsx` — SVG構成図（強調表示・クリックで詳細）

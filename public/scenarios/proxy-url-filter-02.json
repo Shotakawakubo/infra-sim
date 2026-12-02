@@ -1,0 +1,78 @@
+{
+  "id": "proxy-url-filter-02",
+  "title": "社内からだけ、新しいクラウドサービスが開けない",
+  "level": "Standard-現場切り分け",
+  "domains": ["VPN_FIREWALL_PROXY"],
+  "overview": "営業部が今週から使い始めたWeb会議サービス「MeetBox」（meetbox.example）が、社内のPCから開けない。同じPCでも、自宅のネットワークにつないだときは開ける。他のWebサイトは社内から問題なく見られる。",
+  "nodes": [
+    { "id": "pc-sales", "label": "営業部PC", "kind": "client", "segment": "社内LAN", "specs": { "ブラウザのプロキシ設定": "proxy.corp.example:8080（自動設定）" } },
+    { "id": "proxy01", "label": "プロキシサーバー", "kind": "proxy", "segment": "本社 境界", "specs": { "ホスト名": "proxy.corp.example", "URLフィルタ": "有効（サイトの分類ごとに許可・拒否）", "「未分類」の扱い": "拒否" } },
+    { "id": "fw", "label": "境界ファイアウォール", "kind": "firewall", "segment": "本社 境界", "specs": { "外向きWeb（80/443）": "プロキシサーバーからのみ許可" } },
+    { "id": "inet", "label": "インターネット", "kind": "internet", "segment": "社外" },
+    { "id": "saas", "label": "MeetBox", "kind": "cloudService", "segment": "社外", "specs": { "ドメイン": "meetbox.example（*.meetbox.example も使用）", "社内での利用承認": "確認中" } }
+  ],
+  "edges": [
+    { "id": "e-pc-proxy", "source": "pc-sales", "target": "proxy01", "linkType": "ethernet", "notes": "プロキシ経由" },
+    { "id": "e-proxy-fw", "source": "proxy01", "target": "fw", "linkType": "ethernet" },
+    { "id": "e-fw-inet", "source": "fw", "target": "inet", "linkType": "wan" },
+    { "id": "e-inet-saas", "source": "inet", "target": "saas", "linkType": "wan" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "エラーの出どころを確かめる",
+      "symptomObserved": "社内のPCで MeetBox を開くと、ページは表示されず「アクセスが拒否されました（403）」という画面が出る。",
+      "affectedNodeIds": ["pc-sales", "saas"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最初に確認すべきことはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "エラー画面を誰が出しているか（サービス側か、社内のプロキシか）と、他部署のPCでも同じかを確認する", "isOptimal": true, "explanation": "自宅からは開けるのでサービス自体は正常で、社内からの通り道に原因がある。エラー画面の出どころが分かれば、調べるべき機器が決まる。" },
+        { "id": "s1-b", "label": "PCのブラウザのキャッシュと設定をリセットする", "isOptimal": false, "impactWarning": "保存済みのログイン情報や拡張機能の設定が消え、他の業務サイトに入り直す手間が生じる。", "explanation": "自宅では同じPC・同じブラウザで開けているので、ブラウザの問題ではない。" },
+        { "id": "s1-c", "label": "MeetBox の運営会社に障害を問い合わせる", "isOptimal": false, "impactWarning": "原因が社内にある場合、回答を待つ間ずっと営業部の会議ができない。", "explanation": "自宅からは開けるので、サービス側は正常に動いている。" }
+      ],
+      "keyTakeaway": "「社内からだけNG」なら、社内からの通り道（プロキシ・ファイアウォール）を調べる。エラー画面の出どころが手がかり。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "ログで原因を確定する",
+      "symptomObserved": "エラー画面の下に「proxy.corp.example」と表示されていた。他部署のPCでも同じ画面が出る。プロキシのログには「meetbox.example 拒否 / 分類：未分類」と記録されている。",
+      "affectedNodeIds": ["proxy01"],
+      "affectedEdgeIds": ["e-pc-proxy"],
+      "checkPrompt": "原因として正しいのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "プロキシのURLフィルタで MeetBox が「未分類」と判定され、未分類を拒否する設定に当たっている", "isOptimal": true, "explanation": "新しいサービスはフィルタの分類データにまだ登録されておらず、「未分類」になりやすい。ログに拒否の理由（分類）まで出ているので、原因として確定できる。" },
+        { "id": "s2-b", "label": "境界ファイアウォールが 443番ポートを止めている", "isOptimal": false, "impactWarning": "誤ってファイアウォールの設定を変えると、全社の外向き通信に影響が出る。", "explanation": "他のHTTPSサイトは見られていて、拒否はプロキシのログに記録されている。" },
+        { "id": "s2-c", "label": "社内のDNSで meetbox.example の名前が引けていない", "isOptimal": false, "impactWarning": "DNSの設定を変更すると、全社の名前解決に影響が出うる。", "explanation": "名前が引けないなら「サーバーが見つからない」系のエラーになり、プロキシに拒否のログは残らない。" }
+      ],
+      "keyTakeaway": "プロキシのログで「拒否の理由（分類）」を確認すると、推測なしで原因が分かる。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "承認を確認して最小限の例外を作る",
+      "symptomObserved": "情報セキュリティ担当に確認すると、MeetBox は会社として利用を承認済みのサービスだった。",
+      "affectedNodeIds": ["proxy01", "saas"],
+      "affectedEdgeIds": ["e-pc-proxy"],
+      "checkPrompt": "対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "URLフィルタの例外（許可リスト）に、MeetBox が使うドメイン（meetbox.example とそのサブドメイン）だけを登録する", "isOptimal": true, "explanation": "承認済みのサービスに必要なドメインだけを許可すれば、他の未分類サイトへの防御は保てる。Web会議は複数のサブドメインを使うことが多いので、サービスの公開情報で必要なドメインを確認する。" },
+        { "id": "s3-b", "label": "「未分類」の扱いを、全社で許可に変更する", "isOptimal": false, "impactWarning": "作られたばかりの詐欺サイトやウイルス配布サイトの多くは「未分類」なので、全社がそれらにアクセスできるようになる。", "explanation": "1つのサービスのために、分類全体の防御を外すのは過剰。" },
+        { "id": "s3-c", "label": "営業部のPCだけ、プロキシを使わない設定にする", "isOptimal": false, "impactWarning": "営業部のWeb通信がフィルタやログの対象外になり、ウイルス感染や情報漏えいに気づけなくなる。", "explanation": "そもそも境界ファイアウォールはプロキシ以外からのWeb通信を許可していないので、つながらない。" }
+      ],
+      "keyTakeaway": "承認済みサービスは「必要なドメインだけ」を例外登録する。分類ごとの許可は避ける。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "例外を登録すると、社内から MeetBox のページが開けた。",
+      "affectedNodeIds": ["pc-sales", "saas"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "実際にWeb会議を1回開いて、音声・映像・画面共有まで使えることを確認し、クラウドサービス導入時の申請手順に「プロキシの例外登録」を加える", "isOptimal": true, "explanation": "Web会議は、ページの表示と音声・映像で別のドメインや通信を使うことがあり、ページが開けても会議ができるとは限らない。申請手順に加えれば、次のサービス導入時に同じ問い合わせを防げる。" },
+        { "id": "s4-b", "label": "ページが開けたので完了とする", "isOptimal": false, "impactWarning": "商談の本番で音声や画面共有だけ使えないことが発覚し、顧客の前で会議ができなくなる。", "explanation": "ページの表示と会議機能の通信は、別のことがある。" },
+        { "id": "s4-c", "label": "同じことが起きないよう、営業部が使うクラウドサービスは事前申請なしで例外登録してよいことにする", "isOptimal": false, "impactWarning": "承認されていないサービスへの情報持ち出し（シャドーIT）を止められなくなる。", "explanation": "例外登録は、利用承認とセットで行うもの。" }
+      ],
+      "keyTakeaway": "「開けた」ではなく「業務で使えた」まで確認する。Web会議なら音声・映像・画面共有まで。"
+    }
+  ]
+}

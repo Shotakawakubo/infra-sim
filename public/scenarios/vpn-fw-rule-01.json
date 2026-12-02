@@ -1,0 +1,79 @@
+{
+  "id": "vpn-fw-rule-01",
+  "title": "在宅からVPNはつながるのに、新しい勤怠システムだけ開けない",
+  "level": "Entry-IT担当基礎",
+  "domains": ["VPN_FIREWALL_PROXY"],
+  "overview": "在宅勤務中の社員から「VPNには接続できていて、メールやファイルサーバーは使えるが、今月から始まった新しい勤怠システムだけ開けない」と問い合わせがあった。出社している社員は勤怠システムを使えている。",
+  "nodes": [
+    { "id": "pc-home", "label": "在宅PC", "kind": "client", "segment": "自宅", "specs": { "VPN接続後のアドレス": "10.10.0.23（VPN利用者用）" } },
+    { "id": "vpn-gw", "label": "VPNゲートウェイ", "kind": "vpnGateway", "segment": "本社 境界", "specs": { "方式": "SSL-VPN", "VPN利用者に配るアドレス": "10.10.0.0/24" } },
+    { "id": "fw", "label": "社内ファイアウォール", "kind": "firewall", "segment": "本社 境界", "specs": { "ルール1": "社内LAN → サーバーVLAN 許可", "ルール2": "10.10.0.0/24 → 192.168.100.20（ファイル）:445 許可", "ルール3": "10.10.0.0/24 → 192.168.100.25（メール）:443 許可", "最終行": "それ以外はすべて拒否" } },
+    { "id": "srv-kintai", "label": "新勤怠システム", "kind": "server", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.60", "ポート": "443（HTTPS）", "稼働開始": "今月1日" } },
+    { "id": "fs01", "label": "ファイルサーバー", "kind": "fileServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.20" } }
+  ],
+  "edges": [
+    { "id": "e-pc-vpn", "source": "pc-home", "target": "vpn-gw", "linkType": "vpnTunnel", "notes": "インターネット経由" },
+    { "id": "e-vpn-fw", "source": "vpn-gw", "target": "fw", "linkType": "ethernet" },
+    { "id": "e-fw-kintai", "source": "fw", "target": "srv-kintai", "linkType": "ethernet" },
+    { "id": "e-fw-fs", "source": "fw", "target": "fs01", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "違いがどこにあるかを考える",
+      "symptomObserved": "勤怠システムをブラウザで開くと、しばらく待った後「接続がタイムアウトしました」と出る。在宅勤務中の他の社員2名に聞いても、同じく開けない。",
+      "affectedNodeIds": ["pc-home", "srv-kintai"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "次の行動として最も適切なのはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "社内からは使えてVPN経由だけ使えないので、VPN利用者の通信だけが通る場所の制限（ファイアウォールのルール）を疑って確認する", "isOptimal": true, "explanation": "勤怠システムは社内から使えるので正常で、違いは「VPN経由かどうか」だけ。VPN経由でもメールやファイルは使えるので、VPN接続そのものではなく「宛先ごとの許可」に絞れる。" },
+        { "id": "s1-b", "label": "勤怠システムのサーバーを再起動する", "isOptimal": false, "impactWarning": "出社中の社員が打刻できなくなり、勤怠記録が欠ける。", "explanation": "社内からは使えているので、サーバーは正常。" },
+        { "id": "s1-c", "label": "VPNゲートウェイを再起動する", "isOptimal": false, "impactWarning": "在宅勤務中の全社員のVPNが切断され、作業中のファイルやオンライン会議が中断する。", "explanation": "VPN経由でメールやファイルは使えているので、VPN接続自体は正常。" },
+        { "id": "s1-d", "label": "社員に自宅のルーターを再起動してもらう", "isOptimal": false, "impactWarning": "本人のネット接続が切れ、オンライン会議中なら中断してしまう。", "explanation": "在宅の3名が同じ症状なので、個々の自宅環境ではなく共通部分の問題。" }
+      ],
+      "keyTakeaway": "「社内からはOK・VPNからだけNG」なら、VPN経由の通信だけが通る場所を探す。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "ログで根拠を確かめる",
+      "symptomObserved": "社内ファイアウォールのログを見ると、送信元 10.10.0.23 → 宛先 192.168.100.60:443 の通信が「拒否（最終行のルール）」と記録されていた。",
+      "affectedNodeIds": ["fw", "srv-kintai"],
+      "affectedEdgeIds": ["e-fw-kintai"],
+      "checkPrompt": "原因として正しいのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "VPN利用者のアドレス（10.10.0.0/24）から新勤怠システムへの許可ルールがなく、「それ以外は拒否」に当たっている", "isOptimal": true, "explanation": "新システム導入時に、社内LAN向けの許可はあったが、VPN利用者向けのルールが追加されていなかったと考えられる。ログで「どのルールで拒否されたか」まで分かるので、推測ではなく根拠を持って判断できる。" },
+        { "id": "s2-b", "label": "勤怠システムがHTTPSに対応していない", "isOptimal": false, "impactWarning": "誤った判断でシステム会社に調査を依頼すると、費用と時間がかかる。", "explanation": "社内からは 443番（HTTPS）で使えている。" },
+        { "id": "s2-c", "label": "在宅PCのウイルス対策ソフトが通信を止めている", "isOptimal": false, "impactWarning": "ウイルス対策ソフトを無効にさせると、無防備な端末が社内ネットワークにつながる。", "explanation": "ファイアウォールのログで、通信は社内側で拒否されていると分かっている。" }
+      ],
+      "keyTakeaway": "ファイアウォールのログは「どのルールで拒否されたか」まで見る。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "必要な分だけ許可する",
+      "symptomObserved": "情報システムの上長から、ファイアウォールへのルール追加の承認を得た。",
+      "affectedNodeIds": ["fw"],
+      "affectedEdgeIds": ["e-fw-kintai"],
+      "checkPrompt": "追加するルールとして最も適切なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "送信元 10.10.0.0/24 → 宛先 192.168.100.60 の 443番（HTTPS）だけを許可する", "isOptimal": true, "explanation": "必要な宛先とポートだけを許可すれば、新しく開ける穴を最小限にできる。既存のファイル・メール用ルールと同じ考え方でそろえられる。" },
+        { "id": "s3-b", "label": "送信元 10.10.0.0/24 → 宛先・ポートともに「すべて」を許可する", "isOptimal": false, "impactWarning": "VPN端末がウイルスに感染していた場合、社内の全サーバーへ直接攻撃できる状態になる。", "explanation": "許可は必要最小限が原則。" },
+        { "id": "s3-c", "label": "いったんファイアウォールのルールを無効にして全通過させ、後で整理する", "isOptimal": false, "impactWarning": "無効の間は、VPN利用者や他のネットワークから全サーバーに制限なく入れる。「後で」は忘れられやすい。", "explanation": "一時的な全開放は、戻し忘れによる事故の典型。" }
+      ],
+      "keyTakeaway": "ファイアウォールのルールは「誰から・どこへ・どのポート」を必要な分だけ。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "ルールを追加すると、在宅の社員も勤怠システムを開けるようになった。今月に入ってから、在宅勤務の日は打刻できていなかったことになる。",
+      "affectedNodeIds": ["pc-home", "srv-kintai"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "在宅の社員に打刻まで確認してもらい、今月の在宅勤務中の打刻漏れを人事に伝え、システム導入手順に「VPN利用者用の許可ルール追加」を加える", "isOptimal": true, "explanation": "止まっていた間の打刻漏れという業務影響の後始末が残っている。導入手順を直せば、次の新システムでも同じことを防げる。" },
+        { "id": "s4-b", "label": "画面が開けたので完了とする", "isOptimal": false, "impactWarning": "今月分の打刻漏れが放置され、給与計算の締め日に問題になる。", "explanation": "通信が直っても、止まっていた間の業務影響は残る。" },
+        { "id": "s4-c", "label": "次に備えて、VPN利用者からサーバーVLAN全体への通信を許可しておく", "isOptimal": false, "impactWarning": "今後追加されるサーバーまでVPNから自動的に見える状態になり、ルールで守る意味がなくなる。", "explanation": "手間を減らすための広い許可は、セキュリティの穴になる。" }
+      ],
+      "keyTakeaway": "通信が直っても「止まっていた間の業務（打刻漏れなど）」の後始末まで確認する。"
+    }
+  ]
+}

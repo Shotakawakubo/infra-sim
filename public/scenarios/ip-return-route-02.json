@@ -1,0 +1,81 @@
+{
+  "id": "ip-return-route-02",
+  "title": "新しい支店からだけ本社のサーバーに届かない",
+  "level": "Standard-現場切り分け",
+  "domains": ["IP_ROUTING"],
+  "overview": "今週開設した横浜支店（192.168.50.0/24）から、本社の勤怠システムとファイルサーバーに接続できない。インターネットは支店の回線から直接見られる。以前からある大阪支店は問題なく使えている。",
+  "nodes": [
+    { "id": "pc-yoko", "label": "横浜支店PC", "kind": "client", "segment": "横浜支店 LAN", "specs": { "IPアドレス": "192.168.50.21/24", "デフォルトゲートウェイ": "192.168.50.1" } },
+    { "id": "rt-yoko", "label": "横浜支店ルーター", "kind": "router", "segment": "支店ルーター", "specs": { "LAN側アドレス": "192.168.50.1", "経路": "192.168.100.0/24 → 本社ルーター（WAN経由）", "既定経路": "支店のインターネット回線" } },
+    { "id": "rt-osaka", "label": "大阪支店ルーター", "kind": "router", "segment": "支店ルーター", "specs": { "LAN側アドレス": "192.168.40.1" } },
+    { "id": "rt-hq", "label": "本社ルーター", "kind": "router", "segment": "本社", "specs": { "経路1": "192.168.40.0/24 → 大阪支店ルーター", "経路2": "192.168.100.0/24 → 本社サーバーVLAN", "既定経路": "0.0.0.0/0 → 本社のインターネット回線" } },
+    { "id": "srv-kintai", "label": "勤怠システム", "kind": "server", "segment": "本社サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.50" } },
+    { "id": "fs-hq", "label": "ファイルサーバー", "kind": "fileServer", "segment": "本社サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.20" } }
+  ],
+  "edges": [
+    { "id": "e-pc-rty", "source": "pc-yoko", "target": "rt-yoko", "linkType": "ethernet" },
+    { "id": "e-rty-hq", "source": "rt-yoko", "target": "rt-hq", "linkType": "wan", "notes": "拠点間WAN" },
+    { "id": "e-rto-hq", "source": "rt-osaka", "target": "rt-hq", "linkType": "wan" },
+    { "id": "e-hq-kintai", "source": "rt-hq", "target": "srv-kintai", "linkType": "ethernet" },
+    { "id": "e-hq-fs", "source": "rt-hq", "target": "fs-hq", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "影響範囲を絞る",
+      "symptomObserved": "横浜支店の全PC（8台）で、勤怠システムとファイルサーバーの両方に接続できない。大阪支店と本社の中からは、どちらも使えている。",
+      "affectedNodeIds": ["pc-yoko", "srv-kintai", "fs-hq"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最初の切り分けとして最適なのはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "横浜支店のPCから本社サーバーへ tracert（経路の追跡）を実行し、どの機器まで届いているかを見る", "isOptimal": true, "explanation": "支店の全員・本社の複数サーバーで起きているので、端末やサーバー個別ではなく拠点間の経路が疑わしい。tracert なら、通信がどこまで進むかを業務を止めずに確認できる。" },
+        { "id": "s1-b", "label": "勤怠システムとファイルサーバーを再起動する", "isOptimal": false, "impactWarning": "本社と大阪支店の利用者も、再起動中は使えなくなる。", "explanation": "他の拠点からは使えているので、サーバーは正常。" },
+        { "id": "s1-c", "label": "横浜支店の全PCのネットワーク設定をやり直す", "isOptimal": false, "impactWarning": "8台分の作業時間中、支店の業務が止まる。", "explanation": "全台が同時に同じ症状なので、個々の端末より共通部分（ルーター・WAN）を先に疑う。" },
+        { "id": "s1-d", "label": "根拠はないが、通信事業者にWAN回線の障害として調査を依頼する", "isOptimal": false, "impactWarning": "原因が社内の設定だった場合、調査のやり取りで復旧が半日〜数日遅れる。", "explanation": "回線が切れているかどうかは、まだ判断できる材料がない。" }
+      ],
+      "keyTakeaway": "「1拠点の全員」「複数のサーバー」で起きるときは、拠点と拠点をつなぐ経路を先に疑う。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "どこで止まっているかを読む",
+      "symptomObserved": "tracert 192.168.100.50 の結果、1ホップ目は 192.168.50.1（横浜支店ルーター）、2ホップ目は本社ルーターのWAN側アドレスまで応答があり、その先はタイムアウトした。本社ルーターから 192.168.100.50 への ping は成功する。",
+      "affectedNodeIds": ["rt-yoko", "rt-hq"],
+      "affectedEdgeIds": ["e-rty-hq"],
+      "checkPrompt": "ここから考えられる原因として、最も可能性が高いのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "本社ルーターに、横浜支店（192.168.50.0/24）へ戻るための経路が登録されていない", "isOptimal": true, "explanation": "行きの通信は本社ルーターまで届いているが、サーバーからの返事を横浜支店へ返す道を本社ルーターが知らないと、返事は既定経路（インターネット側）へ流れて消える。本社ルーターの経路表を見れば確認できる。" },
+        { "id": "s2-b", "label": "拠点間のWAN回線が切れている", "isOptimal": false, "impactWarning": "この判断で回線事業者へ障害を申告すると、本当の原因が放置されたまま復旧が遅れる。", "explanation": "WAN の向こう側にある本社ルーターから応答があるので、回線は通じている。" },
+        { "id": "s2-c", "label": "勤怠システムのサーバーが、横浜支店からの通信を拒否している", "isOptimal": false, "impactWarning": "サーバー側の通信制限を緩めると、不要な通信まで許可してしまうおそれがある。", "explanation": "ファイルサーバーも同時に使えないので、1台のサーバー固有の設定では説明できない。" }
+      ],
+      "keyTakeaway": "通信は「行き」と「帰り」の両方の経路がそろって、はじめて成立する。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "必要最小限の経路を足す",
+      "symptomObserved": "本社ルーターの経路表には 192.168.40.0/24（大阪支店）はあるが、192.168.50.0/24 はなかった。支店開設の作業手順書にも「本社側の経路追加」の項目がなかった。",
+      "affectedNodeIds": ["rt-hq"],
+      "affectedEdgeIds": ["e-rty-hq"],
+      "checkPrompt": "対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "変更内容を関係者に共有したうえで、本社ルーターに「192.168.50.0/24 → 横浜支店ルーター」の経路を1件追加する", "isOptimal": true, "explanation": "足りないのは横浜支店への戻り経路だけなので、1件追加すれば他の拠点に影響しない。全拠点が使う共通設備の変更なので、事前に共有してから行う。" },
+        { "id": "s3-b", "label": "本社ルーターの既定経路（0.0.0.0/0）を横浜支店ルーターに向ける", "isOptimal": false, "impactWarning": "本社と大阪支店のインターネット通信がすべて横浜支店へ流れ、全社のインターネットが止まる。", "explanation": "既定経路は「行き先が分からない通信すべて」の出口なので、1拠点の問題に使ってはいけない。" },
+        { "id": "s3-c", "label": "本社ルーターを再起動して、経路を学習し直させる", "isOptimal": false, "impactWarning": "再起動中は、全拠点から本社への通信と本社のインターネットが止まる。", "explanation": "経路は手で登録する方式（静的経路）なので、再起動しても横浜支店の経路は増えない。" }
+      ],
+      "keyTakeaway": "経路の追加は「必要な宛先だけ」を最小限で。既定経路は全通信に影響する。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "経路を追加すると、横浜支店から勤怠システムとファイルサーバーに接続できた。",
+      "affectedNodeIds": ["pc-yoko", "rt-hq"],
+      "affectedEdgeIds": ["e-rty-hq"],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "支店の利用者に業務での利用を確認してもらい、ルーター設定のバックアップを取り、支店開設の手順書に「本社ルーターへの戻り経路の追加」を書き足す", "isOptimal": true, "explanation": "原因は手順書の抜けなので、直さないと次の支店開設でも同じ障害が起きる。変更直後のバックアップは、機器故障時に今回の修正を失わないために必要。" },
+        { "id": "s4-b", "label": "動いたので完了。設定のバックアップは次の定期作業のときに取る", "isOptimal": false, "impactWarning": "それまでにルーターが故障すると今回の変更が失われ、同じ障害が再発する。", "explanation": "設定変更直後のバックアップまでが対応の一部。" },
+        { "id": "s4-c", "label": "念のため、本社ルーターに 192.168.0.0/16 全体を横浜支店へ向ける経路も追加しておく", "isOptimal": false, "impactWarning": "本社ルーターに個別の経路がない宛先（今後増える拠点や本社の新しいVLANなど）がすべて横浜支店へ流れ、気づきにくい障害の原因になる。", "explanation": "必要のない広い経路は、今は問題がなくても将来の誤った経路の原因になる。" }
+      ],
+      "keyTakeaway": "原因が手順書の抜けなら、手順書を直すまでが障害対応。"
+    }
+  ]
+}

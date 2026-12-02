@@ -1,0 +1,78 @@
+{
+  "id": "dhcp-scope-02",
+  "title": "新しく配ったPCだけネットワークにつながらない",
+  "level": "Standard-現場切り分け",
+  "domains": ["DNS_DHCP"],
+  "overview": "総務部に新しいノートPCを3台配ったところ、3台とも社内システムにもインターネットにもつながらない。以前から使っているPCは問題ない。総務部の島には来客用の打ち合わせスペースがあり、来客のスマホも社員と同じ無線LANにつないでいる。",
+  "nodes": [
+    { "id": "pc-new", "label": "新しいノートPC", "kind": "client", "segment": "総務VLAN 30", "specs": { "IPアドレス": "169.254.12.34", "サブネットマスク": "255.255.0.0", "デフォルトゲートウェイ": "（なし）" } },
+    { "id": "ap-3f", "label": "3F無線AP", "kind": "accessPoint", "segment": "総務VLAN 30", "specs": { "SSID": "SOUMU（VLAN 30）" } },
+    { "id": "sw-3f", "label": "3F L2スイッチ", "kind": "l2switch", "segment": "総務VLAN 30" },
+    { "id": "l3-core", "label": "コアL3スイッチ", "kind": "l3switch", "segment": "コア", "specs": { "VLAN30ゲートウェイ": "192.168.30.1", "DHCPリレー先": "192.168.100.5" } },
+    { "id": "dhcp01", "label": "DHCPサーバー", "kind": "dhcpServer", "segment": "サーバーVLAN 100", "specs": { "IPアドレス": "192.168.100.5", "VLAN30の貸出範囲": "192.168.30.100〜192.168.30.199（100件）", "リース期間": "8日" } }
+  ],
+  "edges": [
+    { "id": "e-pc-ap", "source": "pc-new", "target": "ap-3f", "linkType": "wifi" },
+    { "id": "e-ap-sw", "source": "ap-3f", "target": "sw-3f", "linkType": "ethernet" },
+    { "id": "e-sw-core", "source": "sw-3f", "target": "l3-core", "linkType": "trunk" },
+    { "id": "e-core-dhcp", "source": "l3-core", "target": "dhcp01", "linkType": "ethernet", "notes": "DHCPリレー" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "アドレスから状態を読む",
+      "symptomObserved": "新しいPCの無線LANは「接続済み」と表示される。ipconfig では、IPアドレスが 169.254.12.34 になっている。",
+      "affectedNodeIds": ["pc-new"],
+      "affectedEdgeIds": ["e-pc-ap"],
+      "checkPrompt": "このIPアドレスから分かることはどれ？",
+      "choices": [
+        { "id": "s1-a", "label": "DHCPサーバーからIPアドレスをもらえず、Windowsが自動で仮のアドレスを付けた状態", "isOptimal": true, "explanation": "169.254.x.x はDHCPに失敗したときに自動で付くアドレスで、この状態では他のセグメントと通信できない。無線の接続自体はできているので、アドレス取得の段階に原因を絞れる。" },
+        { "id": "s1-b", "label": "無線APが故障している", "isOptimal": false, "impactWarning": "APを交換・再起動すると、同じAPにつながる他の社員の通信も切れる。", "explanation": "無線は「接続済み」で、既存のPCは同じAPで使えている。" },
+        { "id": "s1-c", "label": "PCのOSが壊れているので、初期化が必要", "isOptimal": false, "impactWarning": "初期化すると設定やデータの入れ直しで、その社員は丸1日業務ができない。", "explanation": "新品の3台が同時に壊れる可能性は低く、共通の原因を疑うべき。" }
+      ],
+      "keyTakeaway": "169.254.x.x を見たら「DHCPでIPアドレスがもらえていない」。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "DHCPサーバーの状態を確かめる",
+      "symptomObserved": "既存のPCは 192.168.30.x のアドレスで正常に使えている。新しいPCで ipconfig /renew（再取得）を実行しても 169.254.x.x のまま。DHCPサーバーで VLAN30 の貸出状況を見ると「貸出中 100件 / 100件」だった。",
+      "affectedNodeIds": ["dhcp01"],
+      "affectedEdgeIds": ["e-core-dhcp"],
+      "checkPrompt": "原因として最も可能性が高いのはどれ？",
+      "choices": [
+        { "id": "s2-a", "label": "貸し出せるアドレスの範囲（スコープ）を使い切り、新しい端末に貸す空きがない", "isOptimal": true, "explanation": "貸し出したアドレスは、リース期間（8日）が切れるまで戻ってこない。来客のスマホのように一度つないだだけの端末も8日間アドレスを持ち続けるので、空きがなくなりやすい。" },
+        { "id": "s2-b", "label": "DHCPサーバーが止まっているので、サービスを再起動する", "isOptimal": false, "impactWarning": "再起動しても空きは増えず、再起動中は全社で新しくつなぐ端末がアドレスを取れなくなる。", "explanation": "「貸出中 100件」と表示できているので、サーバーは動いている。" },
+        { "id": "s2-c", "label": "コアL3スイッチのDHCPリレー設定が消えたので、設定し直す", "isOptimal": false, "impactWarning": "リレー設定を触り直すと、VLAN30の既存端末のアドレス更新まで失敗するおそれがある。", "explanation": "既存のPCはアドレスを更新できているので、リレーは機能している。" }
+      ],
+      "keyTakeaway": "「新しい端末だけ」つながらず「古い端末は大丈夫」なのは、DHCPスコープ枯渇の典型パターン。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "使用中の端末を止めずに空きを作る",
+      "symptomObserved": "貸出一覧を見ると、約60件が来客や社員の私物と思われるスマートフォンだった。192.168.30.200〜249 は、今はどこにも使われていない。",
+      "affectedNodeIds": ["dhcp01"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "当面の対処として最適なのはどれ？",
+      "choices": [
+        { "id": "s3-a", "label": "固定IPの機器と重ならないことを台帳で確認したうえで、貸出範囲に 192.168.30.200〜249 を追加する", "isOptimal": true, "explanation": "今の貸出には手を付けずに空きを増やせるので、使用中の端末に影響しない。固定IPの機器（プリンタなど）と重なるとアドレスが衝突するため、事前の確認が必須。" },
+        { "id": "s3-b", "label": "貸出中のリースをすべて削除して、空きを作る", "isOptimal": false, "impactWarning": "端末側は期限まで同じアドレスを使い続けるため、新しい端末に同じアドレスを貸してしまい、アドレス重複で両方の通信が不安定になる。", "explanation": "サーバー側で削除しても、端末が使っているアドレスは解放されない。" },
+        { "id": "s3-c", "label": "新しいPC3台だけ、手動で固定IPを設定する", "isOptimal": false, "impactWarning": "台帳で管理されない固定IPが増え、将来のアドレス重複障害の原因になる。", "explanation": "その場はつながるが、スコープ枯渇という原因が残り、次に配るPCも同じ症状になる。" }
+      ],
+      "keyTakeaway": "枯渇したら「使用中の貸出には触らず、空きを増やす」。一括削除はアドレス重複を招く。"
+    },
+    {
+      "stepNumber": 4,
+      "title": "業務影響と残存リスクの確認",
+      "symptomObserved": "貸出範囲を広げると、新しいPC3台とも 192.168.30.2xx のアドレスを取得し、社内システムにつながった。",
+      "affectedNodeIds": ["pc-new", "ap-3f"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "対応を締めくくるうえで、最も適切なのはどれ？",
+      "choices": [
+        { "id": "s4-a", "label": "3台の業務利用を確認し、来客は社員用ではなくゲスト用ネットワークを使うよう分離を提案し、貸出数の定期確認を手順に加えて記録を残す", "isOptimal": true, "explanation": "枯渇の根本原因は来客の端末が社員用VLANを使っていることで、範囲を広げても同じペースで埋まる。来客が社内システムと同じネットワークにいること自体も、セキュリティ上のリスクになる。" },
+        { "id": "s4-b", "label": "範囲を /24 の上限まで広げておけば今後も安心なので、完了とする", "isOptimal": false, "impactWarning": "来客の端末が社内ネットワークに入れる状態が続き、情報漏えいやウイルス感染の経路になりうる。", "explanation": "根本原因が残るので、いずれまた枯渇する。" },
+        { "id": "s4-c", "label": "社員用無線のパスワードを今すぐ変更して、来客を締め出す", "isOptimal": false, "impactWarning": "事前連絡なしに変えると、全社員の無線端末が一斉に切断され、業務が止まる。", "explanation": "対策の方向は合っているが、周知と計画なしの変更は影響が大きすぎる。" }
+      ],
+      "keyTakeaway": "枯渇は「誰が使っているか」まで確かめると、根本原因（ネットワークの使い分け）が見える。"
+    }
+  ]
+}

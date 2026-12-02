@@ -1,0 +1,12 @@
+[
+  {"id": "ip-gateway-01", "title": "別フロアのサーバーにだけ届かない", "level": "Entry-IT担当基礎", "domains": ["IP_ROUTING"], "file": "ip-gateway-01.json"},
+  {"id": "ip-return-route-02", "title": "新しい支店からだけ本社のサーバーに届かない", "level": "Standard-現場切り分け", "domains": ["IP_ROUTING"], "file": "ip-return-route-02.json"},
+  {"id": "dns-name-resolution-01", "title": "IPでは届くのに名前ではファイルサーバーに入れない", "level": "Entry-IT担当基礎", "domains": ["DNS_DHCP"], "file": "dns-name-resolution-01.json"},
+  {"id": "dhcp-scope-02", "title": "新しく配ったPCだけネットワークにつながらない", "level": "Standard-現場切り分け", "domains": ["DNS_DHCP"], "file": "dhcp-scope-02.json"},
+  {"id": "l2-port-vlan-01", "title": "会議室の有線LANだけつながらない", "level": "Entry-IT担当基礎", "domains": ["L2_WIFI_PHYSICAL"], "file": "l2-port-vlan-01.json"},
+  {"id": "wifi-trunk-vlan-02", "title": "3階の社員用Wi-Fiだけ、つながってもネットに出られない", "level": "Standard-現場切り分け", "domains": ["L2_WIFI_PHYSICAL"], "file": "wifi-trunk-vlan-02.json"},
+  {"id": "vpn-fw-rule-01", "title": "在宅からVPNはつながるのに、新しい勤怠システムだけ開けない", "level": "Entry-IT担当基礎", "domains": ["VPN_FIREWALL_PROXY"], "file": "vpn-fw-rule-01.json"},
+  {"id": "proxy-url-filter-02", "title": "社内からだけ、新しいクラウドサービスが開けない", "level": "Standard-現場切り分け", "domains": ["VPN_FIREWALL_PROXY"], "file": "proxy-url-filter-02.json"},
+  {"id": "printer-after-outage-01", "title": "計画停電明けに、複合機から印刷できない", "level": "Entry-IT担当基礎", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "printer-after-outage-01.json"},
+  {"id": "account-lockout-02", "title": "特定の社員だけ、何度もアカウントがロックされる", "level": "Standard-現場切り分け", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "account-lockout-02.json"}
+]
