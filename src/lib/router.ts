@@ -5,6 +5,7 @@ export type Route =
   | { name: "scenarios" }
   | { name: "play"; id: string }
   | { name: "progress" }
+  | { name: "glossary"; termId?: string }
   | { name: "notFound" };
 
 export function parseHash(hash: string): Route {
@@ -12,6 +13,9 @@ export function parseHash(hash: string): Route {
   if (path === "/") return { name: "home" };
   if (path === "/scenarios") return { name: "scenarios" };
   if (path === "/progress") return { name: "progress" };
+  if (path === "/glossary") return { name: "glossary" };
+  const g = /^\/glossary\/([^/]+)$/.exec(path);
+  if (g) return { name: "glossary", termId: decodeURIComponent(g[1]) };
   const m = /^\/scenarios\/([^/]+)$/.exec(path);
   if (m) return { name: "play", id: decodeURIComponent(m[1]) };
   return { name: "notFound" };
@@ -22,6 +26,8 @@ export const href = {
   scenarios: "#/scenarios",
   play: (id: string) => `#/scenarios/${encodeURIComponent(id)}`,
   progress: "#/progress",
+  glossary: "#/glossary",
+  term: (id: string) => `#/glossary/${encodeURIComponent(id)}`,
 };
 
 export function useRoute(): Route {

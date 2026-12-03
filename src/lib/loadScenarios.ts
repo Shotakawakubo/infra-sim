@@ -42,3 +42,19 @@ export async function loadScenario(id: string): Promise<Scenario> {
   }
   return p;
 }
+
+let glossaryLinksCache: Promise<Record<string, string[]>> | null = null;
+
+/** 用語ごとの「その用語が出てくるシナリオ ID」の一覧（ビルド時に作られる）。 */
+export function loadGlossaryLinks(): Promise<Record<string, string[]>> {
+  glossaryLinksCache ??= fetch(`${import.meta.env.BASE_URL}glossary-links.json`)
+    .then((res) => {
+      if (!res.ok) throw new Error(`用語集のリンクを読み込めませんでした（HTTP ${res.status}）`);
+      return res.json() as Promise<Record<string, string[]>>;
+    })
+    .catch((e) => {
+      glossaryLinksCache = null;
+      throw e;
+    });
+  return glossaryLinksCache;
+}

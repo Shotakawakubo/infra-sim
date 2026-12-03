@@ -1,0 +1,326 @@
+{
+  "ip-address": [
+    "ip-gateway-01",
+    "ip-conflict-01",
+    "ip-home-static-01",
+    "dns-name-resolution-01",
+    "dhcp-rogue-router-01",
+    "dns-url-typo-01",
+    "dns-server-down-01",
+    "dhcp-guest-pool-01",
+    "dns-hosts-file-01",
+    "dhcp-scope-02",
+    "dns-sync-migration-02",
+    "l2-port-vlan-01",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02",
+    "printer-after-outage-01"
+  ],
+  "subnet": [],
+  "default-gateway": [
+    "ip-gateway-01",
+    "ip-home-static-01",
+    "ip-wan-down-01",
+    "ip-new-floor-fw-02",
+    "dhcp-rogue-router-01",
+    "dhcp-guest-pool-01",
+    "dhcp-scope-02",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02"
+  ],
+  "router": [
+    "ip-gateway-01",
+    "ip-home-static-01",
+    "ip-wan-down-01",
+    "ip-return-route-02",
+    "ip-new-floor-fw-02",
+    "dhcp-rogue-router-01",
+    "dhcp-guest-pool-01",
+    "vpn-fw-rule-01",
+    "vpn-cert-expired-01",
+    "vpn-home-internet-01",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02"
+  ],
+  "l3switch": [
+    "ip-gateway-01",
+    "ip-new-floor-fw-02",
+    "dhcp-scope-02",
+    "wifi-trunk-vlan-02"
+  ],
+  "routing-table": [
+    "ip-new-floor-fw-02"
+  ],
+  "ping": [
+    "ip-gateway-01",
+    "ip-wan-down-01",
+    "ip-return-route-02",
+    "dns-server-down-01",
+    "dns-hosts-file-01",
+    "dns-sync-migration-02"
+  ],
+  "tracert": [
+    "ip-wan-down-01",
+    "ip-return-route-02"
+  ],
+  "ipconfig": [
+    "ip-gateway-01",
+    "ip-home-static-01",
+    "dhcp-rogue-router-01",
+    "dns-server-down-01",
+    "dhcp-guest-pool-01",
+    "dhcp-scope-02",
+    "dns-sync-migration-02",
+    "l2-port-vlan-01",
+    "wifi-trunk-vlan-02",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02"
+  ],
+  "apipa": [
+    "dhcp-rogue-router-01",
+    "dhcp-guest-pool-01",
+    "dhcp-scope-02",
+    "l2-port-vlan-01",
+    "wifi-trunk-vlan-02"
+  ],
+  "ip-conflict": [
+    "vpn-home-subnet-02"
+  ],
+  "wan": [
+    "ip-wan-down-01",
+    "ip-return-route-02"
+  ],
+  "dns": [
+    "ip-new-floor-fw-02",
+    "dns-name-resolution-01",
+    "dns-url-typo-01",
+    "dns-server-down-01",
+    "dns-hosts-file-01",
+    "dns-sync-migration-02",
+    "proxy-url-filter-02",
+    "vpn-dns-name-02"
+  ],
+  "nslookup": [
+    "ip-new-floor-fw-02",
+    "dns-hosts-file-01",
+    "dns-sync-migration-02"
+  ],
+  "dns-cache": [
+    "dns-server-down-01",
+    "dns-hosts-file-01"
+  ],
+  "hosts": [
+    "dns-name-resolution-01",
+    "dns-hosts-file-01",
+    "vpn-dns-name-02"
+  ],
+  "dhcp": [
+    "ip-gateway-01",
+    "ip-conflict-01",
+    "ip-home-static-01",
+    "ip-new-floor-fw-02",
+    "dns-name-resolution-01",
+    "dhcp-rogue-router-01",
+    "dhcp-guest-pool-01",
+    "dhcp-scope-02",
+    "l2-port-vlan-01",
+    "printer-after-outage-01",
+    "account-lockout-02"
+  ],
+  "dhcp-scope": [
+    "dhcp-guest-pool-01",
+    "dhcp-scope-02"
+  ],
+  "dhcp-lease": [
+    "dhcp-guest-pool-01",
+    "printer-after-outage-01"
+  ],
+  "dhcp-reservation": [
+    "printer-after-outage-01"
+  ],
+  "l2switch": [
+    "ip-conflict-01",
+    "ip-home-static-01",
+    "dns-name-resolution-01",
+    "dhcp-rogue-router-01",
+    "l2-port-vlan-01",
+    "l2-cable-speed-01",
+    "l2-cable-unplugged-01",
+    "wifi-trunk-vlan-02",
+    "l2-loop-02",
+    "l2-poe-budget-02"
+  ],
+  "vlan": [
+    "ip-new-floor-fw-02",
+    "l2-port-vlan-01",
+    "wifi-trunk-vlan-02"
+  ],
+  "trunk": [
+    "l2-port-vlan-01",
+    "wifi-trunk-vlan-02"
+  ],
+  "link-lamp": [
+    "l2-cable-unplugged-01"
+  ],
+  "loop": [
+    "l2-loop-02"
+  ],
+  "broadcast-storm": [
+    "l2-loop-02"
+  ],
+  "access-point": [
+    "dhcp-rogue-router-01",
+    "dhcp-scope-02",
+    "wifi-guest-ssid-01",
+    "wifi-weak-signal-01",
+    "wifi-microwave-01",
+    "wifi-password-changed-01",
+    "wifi-trunk-vlan-02",
+    "l2-poe-budget-02"
+  ],
+  "ssid": [
+    "wifi-guest-ssid-01",
+    "wifi-password-changed-01"
+  ],
+  "wifi-band": [
+    "wifi-microwave-01"
+  ],
+  "poe": [
+    "l2-poe-budget-02"
+  ],
+  "captive-portal": [
+    "vpn-hotel-wifi-01",
+    "vpn-home-subnet-02"
+  ],
+  "vpn": [
+    "vpn-fw-rule-01",
+    "vpn-cert-expired-01",
+    "vpn-home-internet-01",
+    "vpn-hotel-wifi-01",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02",
+    "sec-vpn-vuln-02"
+  ],
+  "vpn-gateway": [
+    "vpn-fw-rule-01",
+    "vpn-cert-expired-01",
+    "vpn-home-internet-01",
+    "vpn-hotel-wifi-01",
+    "vpn-dns-name-02",
+    "vpn-home-subnet-02",
+    "sec-vpn-vuln-02"
+  ],
+  "firewall": [
+    "ip-new-floor-fw-02",
+    "wifi-guest-ssid-01",
+    "vpn-fw-rule-01",
+    "vpn-home-internet-01",
+    "proxy-url-filter-02",
+    "vpn-home-subnet-02",
+    "fw-idle-timeout-02",
+    "sec-phishing-mail-01"
+  ],
+  "session-timeout": [
+    "fw-idle-timeout-02"
+  ],
+  "keepalive": [
+    "fw-idle-timeout-02"
+  ],
+  "proxy": [
+    "proxy-blocked-share-01",
+    "proxy-url-filter-02",
+    "sec-phishing-mail-01",
+    "sec-fake-warning-01"
+  ],
+  "url-filter": [
+    "proxy-url-filter-02"
+  ],
+  "certificate": [
+    "wifi-password-changed-01",
+    "vpn-cert-expired-01",
+    "pc-clock-skew-02"
+  ],
+  "mfa": [
+    "auth-mfa-newphone-01",
+    "sec-phishing-mail-01",
+    "sec-password-spray-02"
+  ],
+  "account-lock": [
+    "auth-capslock-01",
+    "account-lockout-02",
+    "sec-password-spray-02"
+  ],
+  "caps-lock": [
+    "auth-capslock-01"
+  ],
+  "access-right": [
+    "dns-url-typo-01",
+    "vpn-home-subnet-02",
+    "folder-permission-01",
+    "sec-ransomware-02"
+  ],
+  "time-sync": [
+    "pc-clock-skew-02"
+  ],
+  "printer-driver": [
+    "wifi-trunk-vlan-02",
+    "printer-after-outage-01",
+    "printer-default-01"
+  ],
+  "default-printer": [
+    "printer-default-01"
+  ],
+  "phishing": [
+    "sec-phishing-mail-01",
+    "sec-admin-password-01",
+    "sec-ransomware-02",
+    "sec-password-spray-02"
+  ],
+  "bec": [
+    "sec-bank-change-mail-01"
+  ],
+  "support-scam": [
+    "sec-fake-warning-01"
+  ],
+  "social-engineering": [
+    "auth-mfa-newphone-01"
+  ],
+  "ransomware": [
+    "sec-ransomware-02"
+  ],
+  "vulnerability": [
+    "sec-vpn-vuln-02"
+  ],
+  "extension": [
+    "sec-av-detected-01"
+  ],
+  "encryption": [
+    "vpn-fw-rule-01",
+    "vpn-hotel-wifi-01",
+    "sec-lost-laptop-01",
+    "sec-ransomware-02"
+  ],
+  "mdm": [
+    "sec-lost-laptop-01"
+  ],
+  "least-privilege": [
+    "dns-hosts-file-01",
+    "folder-permission-01",
+    "sec-admin-password-01"
+  ],
+  "password-spray": [
+    "sec-password-spray-02"
+  ],
+  "backup": [
+    "ip-wan-down-01",
+    "ip-return-route-02",
+    "vpn-dns-name-02",
+    "sec-ransomware-02"
+  ],
+  "incident-response": [
+    "sec-ransomware-02"
+  ],
+  "defense-in-depth": [
+    "sec-av-detected-01"
+  ]
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Step } from "../types/scenario";
 import { ChoiceFeedback } from "./ChoiceFeedback";
+import { GlossaryText } from "./GlossaryText";
 
 interface Props {
   step: Step;
@@ -48,7 +49,9 @@ export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) 
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
         <p className="text-xs font-bold text-slate-500">いま起きていること</p>
-        <p className="mt-1 text-slate-900">{step.symptomObserved}</p>
+        <p className="mt-1 text-slate-900">
+          <GlossaryText text={step.symptomObserved} />
+        </p>
       </div>
 
       <fieldset>

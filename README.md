@@ -10,7 +10,8 @@
 | `npm run dev` | 開発サーバー（http://localhost:5173/） |
 | `npm test` | 単体テスト（集計ロジック・シナリオ検証） |
 | `npm run validate` | シナリオJSONの検証だけを実行 |
-| `npm run build` | 検証 → 型チェック → ビルド（`dist/`）。検証エラーが1件でもあれば失敗 |
+| `npm run glossary` | 用語ごとに「その用語が出てくるシナリオ」を集め、`public/glossary-links.json` を作り直す |
+| `npm run build` | 検証 → 用語集のリンク作成 → 型チェック → ビルド（`dist/`）。検証エラーが1件でもあれば失敗 |
 | `npm run preview` | ビルド結果の確認（http://localhost:4173/infra-sim/） |
 
 ## シナリオの追加
@@ -32,6 +33,13 @@
 - `impactWarning` は「その操作で誰の仕事がどう止まるか」を具体的に書く
 - `keyTakeaway` は現場でそのまま思い出せる1文にする
 
+## 用語集
+
+- 用語は `src/data/glossary.ts` に書く（`id` は英小文字とハイフン、`short` はポップアップ用の1文、`body` は用語集のページ用の2〜3文）
+- 本文で別の書き方をしている場合は `aliases` に足す（同じ書き方を2つの用語に登録するとテストが失敗する）
+- シナリオの本文に出てくる用語には、自動で点線の下線が付き、押すと短い説明が出る（同じ文章の中では最初の1回だけ）
+- 用語やシナリオを変えたら `npm run glossary` で `public/glossary-links.json` を作り直す（`npm run build` でも自動で作り直される）
+
 ## デプロイ
 
 `main` への push で `.github/workflows/deploy.yml` が動き、GitHub Pages に公開される。
@@ -45,3 +53,5 @@
 - `src/lib/weakDomains.ts` — 苦手領域（5ステップ以上・初回正答率70%未満、最大3件）と推奨シナリオ
 - `src/lib/layout.ts` — 構成図の自動レイアウト（segment ごとに段組み）
 - `src/components/TopologyDiagram.tsx` — SVG構成図（強調表示・クリックで詳細）
+- `src/lib/glossaryMatch.ts` — 本文から用語を見つける処理（長い書き方を優先し、単語の途中には反応しない）
+- `src/components/GlossaryText.tsx` — 本文の用語に下線を付け、押すと説明のポップアップを出す

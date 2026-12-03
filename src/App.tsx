@@ -4,10 +4,12 @@ import { HomePage } from "./pages/HomePage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { ScenarioListPage } from "./pages/ScenarioListPage";
 import { ScenarioPlayPage } from "./pages/ScenarioPlayPage";
+import { GlossaryPage } from "./pages/GlossaryPage";
 
 const NAV: { label: string; href: string; match: Route["name"][] }[] = [
   { label: "ホーム", href: href.home, match: ["home"] },
   { label: "シナリオ", href: href.scenarios, match: ["scenarios", "play"] },
+  { label: "用語集", href: href.glossary, match: ["glossary"] },
   { label: "学習記録", href: href.progress, match: ["progress"] },
 ];
 
@@ -24,10 +26,10 @@ export function App() {
               ⌁
             </span>
             <span className="hidden sm:inline">インフラ切り分けシミュレーター</span>
-            <span className="sm:hidden">切り分けSim</span>
+            <span className="sr-only sm:hidden">インフラ切り分けシミュレーター</span>
           </a>
           <nav aria-label="メイン">
-            <ul className="flex gap-1">
+            <ul className="flex gap-0.5 sm:gap-1">
               {NAV.map((n) => {
                 const active = n.match.includes(route.name);
                 return (
@@ -35,7 +37,7 @@ export function App() {
                     <a
                       href={n.href}
                       aria-current={active ? "page" : undefined}
-                      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+                      className={`whitespace-nowrap rounded-md px-1.5 py-1.5 text-sm font-medium sm:px-3 ${
                         active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -72,6 +74,7 @@ export function App() {
         {route.name === "scenarios" && <ScenarioListPage />}
         {route.name === "play" && <ScenarioPlayPage id={route.id} />}
         {route.name === "progress" && <ProgressPage />}
+        {route.name === "glossary" && <GlossaryPage termId={route.termId} />}
         {route.name === "notFound" && (
           <div className="py-10 text-center">
             <p className="text-slate-600">ページが見つかりません。</p>

@@ -6,6 +6,7 @@ import { href } from "../lib/router";
 import { useAsync } from "../lib/useAsync";
 import type { Choice, Scenario } from "../types/scenario";
 import { DomainTag, ErrorBox, LevelTag, Loading } from "../components/Common";
+import { GlossaryText } from "../components/GlossaryText";
 import { ScenarioSummary } from "../components/ScenarioSummary";
 import { StepPanel } from "../components/StepPanel";
 import { TopologyDiagram } from "../components/TopologyDiagram";
@@ -110,14 +111,14 @@ function Play({ scenario }: { scenario: Scenario }) {
         <h1 className="mt-2 text-xl font-bold text-slate-900 sm:text-2xl">{scenario.title}</h1>
         <p className="mt-2 rounded-lg border-l-4 border-slate-400 bg-white p-3 text-slate-700">
           <span className="mr-1 text-xs font-bold text-slate-500">状況</span>
-          {scenario.overview}
+          <GlossaryText text={scenario.overview} />
         </p>
         {run.resumedFrom !== undefined && run.stepNumber === run.resumedFrom && !inSummary && (
           <p className="mt-2 text-sm text-blue-800">前回の続き（ステップ {run.stepNumber}）から再開しています。</p>
         )}
       </header>
 
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-[3fr_2fr] md:items-start">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start">
         <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm md:sticky md:top-4">
           <h2 className="sr-only">構成図</h2>
           <TopologyDiagram
