@@ -38,5 +38,15 @@
   { "id": "auth-mfa-newphone-01", "title": "スマホを機種変更したら、会社のメールにサインインできない", "level": "Entry-IT担当基礎", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "auth-mfa-newphone-01.json" },
   { "id": "printer-default-01", "title": "印刷したのに、いつもの複合機から出てこない", "level": "Entry-IT担当基礎", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "printer-default-01.json" },
   { "id": "account-lockout-02", "title": "特定の社員だけ、何度もアカウントがロックされる", "level": "Standard-現場切り分け", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "account-lockout-02.json" },
-  { "id": "pc-clock-skew-02", "title": "1台のPCだけ、どのサーバーにもログインできない", "level": "Standard-現場切り分け", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "pc-clock-skew-02.json" }
+  { "id": "pc-clock-skew-02", "title": "1台のPCだけ、どのサーバーにもログインできない", "level": "Standard-現場切り分け", "domains": ["AUTH_ENDPOINT_PERIPHERAL"], "file": "pc-clock-skew-02.json" },
+  { "id": "sec-phishing-mail-01", "title": "「パスワードの有効期限が切れます」というメールが届いた", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-phishing-mail-01.json" },
+  { "id": "sec-fake-warning-01", "title": "ブラウザに「ウイルスに感染しました」と出て、電話するよう言われた", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-fake-warning-01.json" },
+  { "id": "sec-bank-change-mail-01", "title": "取引先から「振込先の口座が変わりました」とメールが来た", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-bank-change-mail-01.json" },
+  { "id": "sec-public-link-01", "title": "顧客名簿が、リンクを知っていれば誰でも見られる状態になっていた", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-public-link-01.json" },
+  { "id": "sec-lost-laptop-01", "title": "帰りの電車に、会社のノートPCを置き忘れた", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-lost-laptop-01.json" },
+  { "id": "sec-admin-password-01", "title": "「ソフトを入れたいので、管理者のパスワードを教えて」と頼まれた", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-admin-password-01.json" },
+  { "id": "sec-av-detected-01", "title": "メールの添付ファイルを開いたら、ウイルス対策ソフトが警告を出した", "level": "Entry-IT担当基礎", "domains": ["SECURITY"], "file": "sec-av-detected-01.json" },
+  { "id": "sec-ransomware-02", "title": "共有フォルダのファイルが、次々と開けなくなっていく", "level": "Standard-現場切り分け", "domains": ["SECURITY"], "file": "sec-ransomware-02.json" },
+  { "id": "sec-vpn-vuln-02", "title": "使っているVPN装置に、深刻なぜい弱性が見つかったと発表された", "level": "Standard-現場切り分け", "domains": ["SECURITY", "VPN_FIREWALL_PROXY"], "file": "sec-vpn-vuln-02.json" },
+  { "id": "sec-password-spray-02", "title": "夜中に、たくさんのアカウントへサインインが試されていた", "level": "Standard-現場切り分け", "domains": ["SECURITY", "AUTH_ENDPOINT_PERIPHERAL"], "file": "sec-password-spray-02.json" }
 ]

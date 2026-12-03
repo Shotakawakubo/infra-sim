@@ -5,7 +5,8 @@ export type Domain =
   | "DNS_DHCP"
   | "L2_WIFI_PHYSICAL"
   | "VPN_FIREWALL_PROXY"
-  | "AUTH_ENDPOINT_PERIPHERAL";
+  | "AUTH_ENDPOINT_PERIPHERAL"
+  | "SECURITY";
 
 export type NodeKind =
   | "client"
@@ -97,6 +98,7 @@ export const DOMAINS: readonly Domain[] = [
   "L2_WIFI_PHYSICAL",
   "VPN_FIREWALL_PROXY",
   "AUTH_ENDPOINT_PERIPHERAL",
+  "SECURITY",
 ];
 
 export const NODE_KINDS: readonly NodeKind[] = [
@@ -133,4 +135,5 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   L2_WIFI_PHYSICAL: "L2・無線・物理",
   VPN_FIREWALL_PROXY: "VPN・FW・プロキシ",
   AUTH_ENDPOINT_PERIPHERAL: "認証・端末・周辺機器",
+  SECURITY: "セキュリティ",
 };
