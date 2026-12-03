@@ -1,0 +1,67 @@
+{
+  "id": "wifi-microwave-01",
+  "title": "昼休みになると、休憩室の近くの席だけWi-Fiが遅くなる",
+  "level": "Entry-IT担当基礎",
+  "domains": ["L2_WIFI_PHYSICAL"],
+  "overview": "総務部の社員から「毎日お昼ごろになると、Wi-Fiがとても遅くなって、Web会議の音声がとぎれる」と相談がありました。席は休憩室のすぐ隣です。休憩室には、電子レンジが2台あります。",
+  "nodes": [
+    { "id": "pc-ga", "label": "休憩室近くのPC", "kind": "client", "segment": "2F 総務部", "specs": { "つないでいる電波": "2.4GHz帯", "Wi-Fiの規格": "5GHz帯にも対応" } },
+    { "id": "ap-2f", "label": "2F アクセスポイント", "kind": "accessPoint", "segment": "2F 総務部", "specs": { "出している電波": "2.4GHz帯と5GHz帯の両方", "SSID": "CORP-STAFF" } },
+    { "id": "pc-wired", "label": "有線LANのPC", "kind": "client", "segment": "2F 総務部", "specs": { "昼休みの様子": "ふだんどおり" } },
+    { "id": "sw-2f", "label": "2F スイッチ", "kind": "l2switch", "segment": "2F 配線盤" },
+    { "id": "srv", "label": "社内システム", "kind": "server", "segment": "サーバー室" }
+  ],
+  "edges": [
+    { "id": "e-pc-ap", "source": "pc-ga", "target": "ap-2f", "linkType": "wifi" },
+    { "id": "e-ap-sw", "source": "ap-2f", "target": "sw-2f", "linkType": "ethernet" },
+    { "id": "e-wired-sw", "source": "pc-wired", "target": "sw-2f", "linkType": "ethernet" },
+    { "id": "e-sw-srv", "source": "sw-2f", "target": "srv", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "遅くなるときの共通点を考える",
+      "symptomObserved": "遅くなるのは、ほぼ毎日12時から13時の間です。同じ島でも、有線LANでつないでいるPCは昼休みもふだんどおりです。休憩室から離れた席のWi-Fiも問題ありません。昼休みには、休憩室で何人もが電子レンジを使っています。",
+      "affectedNodeIds": ["pc-ga", "ap-2f"],
+      "affectedEdgeIds": ["e-pc-ap"],
+      "checkPrompt": "原因として、いちばん可能性が高いのはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "電子レンジから出る電波が、2.4GHz帯のWi-Fiとぶつかって、通信をじゃましている", "isOptimal": true, "explanation": "電子レンジは、2.4GHz帯というWi-Fiと同じ周波数の電波を使って食べものを温めます。少しもれた電波でも、すぐ近くのWi-Fiの通信をじゃますることがあります。遅くなる時間が電子レンジをよく使う昼休みと重なり、休憩室の近くの席だけで起きていることとも合います。" },
+        { "id": "s1-b", "label": "昼休みに動画を見る人が多く、会社のインターネット回線が混んでいる", "isOptimal": false, "impactWarning": "回線の増強を申し込むと費用がかかるうえ、遅さは直りません。", "explanation": "回線が混んでいるなら、有線LANのPCや離れた席のWi-Fiも遅くなるはずです。遅いのは休憩室の近くのWi-Fiだけです。" },
+        { "id": "s1-c", "label": "アクセスポイントが故障しかけているので、交換する", "isOptimal": false, "impactWarning": "交換の間、2階のWi-Fiが使えなくなるうえ、新しい機器でも同じことが起きてしまいます。", "explanation": "同じアクセスポイントにつながる離れた席は問題なく、遅くなるのも昼休みだけです。機器の故障なら、時間に関係なく起きるはずです。" }
+      ],
+      "detail": "Wi-Fi は、おもに 2.4GHz 帯と 5GHz 帯という2種類の周波数の電波を使います。2.4GHz 帯は、電子レンジや一部のワイヤレス機器（Bluetooth など）と同じ周波数なので、電波がぶつかり合って（干渉して）遅くなることがあります。「特定の時間」「特定の場所」だけで起きるときは、その時間と場所に何があるかを考えると手がかりになります。",
+      "keyTakeaway": "決まった時間と場所でだけWi-Fiが遅いときは、近くの電波を出す機器を疑いましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "電波のぶつかり合いを避ける",
+      "symptomObserved": "このPCは、2.4GHz帯の電波でアクセスポイントにつながっていました。アクセスポイントは5GHz帯の電波も出していて、PCも5GHz帯に対応しています。電子レンジは、昼食をあたためるために社員が毎日使っています。",
+      "affectedNodeIds": ["pc-ga", "ap-2f"],
+      "affectedEdgeIds": ["e-pc-ap"],
+      "checkPrompt": "対応として、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "PCのWi-Fiの設定で、5GHz帯を優先してつながるようにする", "isOptimal": true, "explanation": "5GHz帯は電子レンジとは違う周波数なので、電子レンジを使っていてもじゃまされにくくなります。アクセスポイントもPCも5GHz帯に対応しているので、設定を変えるだけで済みます。電子レンジを使う人にも、何もお願いせずに解決できます。" },
+        { "id": "s2-b", "label": "休憩室の電子レンジを撤去する", "isOptimal": false, "impactWarning": "社員が昼食をあたためられなくなり、多くの人に不便をかけてしまいます。", "explanation": "電子レンジの電波は原因ですが、Wi-Fiの側で別の周波数を使えば避けられます。" },
+        { "id": "s2-c", "label": "アクセスポイントの電波の強さを最大にする", "isOptimal": false, "impactWarning": "近くのほかのアクセスポイントの電波ともぶつかりやすくなり、フロア全体のWi-Fiが不安定になるおそれがあります。", "explanation": "電子レンジの電波とぶつかる状態は変わりません。電波を強くするより、ぶつからない周波数に移るほうが確実です。" }
+      ],
+      "detail": "5GHz 帯は、2.4GHz 帯にくらべて電子レンジなどの干渉を受けにくく、速度も出やすい電波です。そのかわり、壁などの障害物に弱く、遠くまで届きにくいという特徴があります。多くのアクセスポイントは両方を出しているので、場所に合わせて使い分けます。",
+      "keyTakeaway": "2.4GHz帯でじゃまが入るときは、5GHz帯への切り替えを考えましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "5GHz帯でつながるようにした次の日、昼休みにWeb会議をしても、音声はとぎれませんでした。休憩室の近くには、ほかにも5人ほど、Wi-Fiでつないでいる社員がいます。",
+      "affectedNodeIds": ["pc-ga", "ap-2f"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "休憩室の近くの席のPCも、5GHz帯でつながっているか確かめ、必要なら同じ設定にする。アクセスポイントを新しく置くときは、電子レンジから離すよう記録に残す", "isOptimal": true, "explanation": "近くの席のPCも、同じように昼休みに遅くなっているかもしれません。まとめて確かめておけば、問い合わせが来る前に直せます。置き場所の注意を記録しておくと、レイアウト変更のときにも役立ちます。" },
+        { "id": "s3-b", "label": "この人のPCは直ったので、完了にする", "isOptimal": false, "impactWarning": "近くの席の社員が、昼休みのWeb会議で同じように困り続けるおそれがあります。", "explanation": "原因は場所と電子レンジにあるので、同じ場所のほかのPCにも起きる可能性があります。" },
+        { "id": "s3-c", "label": "2.4GHz帯の電波を、会社のすべてのアクセスポイントで止める", "isOptimal": false, "impactWarning": "5GHz帯に対応していない古い機器や、一部のプリンター、ハンディ端末などがWi-Fiにつながらなくなってしまいます。", "explanation": "2.4GHz帯にしか対応していない機器もあります。必要なところだけ5GHz帯を使うようにしましょう。" }
+      ],
+      "detail": "Wi-Fi の調子は、機器の設定だけでなく、置き場所やまわりの環境にも左右されます。電子レンジ、金属の棚、厚い壁などの近くは、アクセスポイントを置く場所として避けるのが基本です。",
+      "keyTakeaway": "同じ場所の人には同じ問題が起きやすいので、まとめて確かめましょう。"
+    }
+  ]
+}

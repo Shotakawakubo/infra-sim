@@ -1,0 +1,69 @@
+{
+  "id": "dns-hosts-file-01",
+  "title": "1台のPCだけ、社内ポータルの古い画面が出る",
+  "level": "Entry-IT担当基礎",
+  "domains": ["DNS_DHCP"],
+  "overview": "先月、社内ポータルを新しいサーバーに移しました。人事部の社員から「自分のPCだけ、社内ポータルを開くと古いデザインの画面が出て、新しいお知らせが見られない」と問い合わせがありました。このPCは、移行の前に、新しいポータルの確認作業に使われていたそうです。",
+  "nodes": [
+    { "id": "pc-hr", "label": "人事部PC", "kind": "client", "segment": "人事部", "specs": { "IPアドレス": "192.168.30.44/24", "DNSサーバー": "192.168.100.10" } },
+    { "id": "pc-next", "label": "隣の席のPC", "kind": "client", "segment": "人事部", "specs": { "社内ポータル": "新しい画面が出る" } },
+    { "id": "sw-core", "label": "社内スイッチ", "kind": "l3switch", "segment": "社内ネットワーク" },
+    { "id": "dns01", "label": "DNSサーバー", "kind": "dnsServer", "segment": "サーバー室", "specs": { "portal.corp.example": "192.168.100.60" } },
+    { "id": "portal", "label": "社内ポータル （新）", "kind": "server", "segment": "サーバー室", "specs": { "IPアドレス": "192.168.100.60" } },
+    { "id": "portal-test", "label": "試験用サーバー", "kind": "server", "segment": "サーバー室", "specs": { "IPアドレス": "192.168.100.70", "状態": "移行の確認作業のときのデータのまま動いている" } }
+  ],
+  "edges": [
+    { "id": "e-pc-sw", "source": "pc-hr", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-next-sw", "source": "pc-next", "target": "sw-core", "linkType": "ethernet" },
+    { "id": "e-sw-dns", "source": "sw-core", "target": "dns01", "linkType": "ethernet" },
+    { "id": "e-sw-portal", "source": "sw-core", "target": "portal", "linkType": "ethernet" },
+    { "id": "e-sw-test", "source": "sw-core", "target": "portal-test", "linkType": "ethernet" }
+  ],
+  "steps": [
+    {
+      "stepNumber": 1,
+      "title": "名前の行き先を比べる",
+      "symptomObserved": "人事部PCで portal.corp.example を開くと、移行前の古いデザインの画面が出ます。隣の席のPCで同じアドレスを開くと、新しい画面が出ます。人事部PCは、きのう再起動したばかりです。",
+      "affectedNodeIds": ["pc-hr", "pc-next"],
+      "affectedEdgeIds": [],
+      "checkPrompt": "次に確かめることとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s1-a", "label": "2台のPCで、portal.corp.example がどのIPアドレスにつながっているかを調べて比べる（nslookup と ping）", "isOptimal": true, "explanation": "同じ名前を開いているのに、2台で違う画面が出ています。名前が別々のIPアドレス、つまり別々のサーバーにつながっている可能性があります。nslookup と ping を使うと、名前がどのアドレスになっているかを、PCの設定を変えずに確かめられます。" },
+        { "id": "s1-b", "label": "社内ポータルのサーバーを再起動する", "isOptimal": false, "impactWarning": "再起動の間、全社員が社内ポータルを使えなくなってしまいます。", "explanation": "隣のPCでは新しい画面が正しく出ているので、新しいポータルは動いています。" },
+        { "id": "s1-c", "label": "ブラウザを入れ直す", "isOptimal": false, "impactWarning": "ブラウザに保存したお気に入りや設定が消え、本人の仕事に手間がかかってしまいます。", "explanation": "ブラウザが表示しているのは、つながった先のサーバーの画面です。どのサーバーにつながっているかを先に確かめましょう。" }
+      ],
+      "detail": "nslookup は、DNS サーバーに「この名前は、どの IP アドレスですか」と直接たずねるコマンドです。ping は、実際に名前で相手に通信して、そのときに使った IP アドレスを表示します。2つの結果をくらべると、PCがどこで名前を調べているのかの手がかりになります。",
+      "keyTakeaway": "同じ名前で違う画面が出るときは、名前がどのIPアドレスになっているかを比べましょう。"
+    },
+    {
+      "stepNumber": 2,
+      "title": "結果のくい違いを読み解く",
+      "symptomObserved": "人事部PCで nslookup portal.corp.example を実行すると「192.168.100.60」と返ってきました。ところが、ping portal.corp.example を実行すると「192.168.100.70 に ping を送信しています」と表示されました。隣の席のPCでは、どちらも 192.168.100.60 です。",
+      "affectedNodeIds": ["pc-hr", "dns01", "portal-test"],
+      "affectedEdgeIds": ["e-sw-test"],
+      "checkPrompt": "原因として、いちばん可能性が高いのはどれでしょうか？",
+      "choices": [
+        { "id": "s2-a", "label": "このPCの hosts ファイルに、確認作業のときに書いた「192.168.100.70 portal.corp.example」の行が残っている", "isOptimal": true, "explanation": "nslookup は DNS サーバーに直接たずねるので、DNS サーバーは正しく 192.168.100.60 と答えています。それなのに、実際の通信は 192.168.100.70（試験用サーバー）に向かっています。PCは DNS サーバーにたずねる前に hosts ファイルを見るので、そこに古い行が残っていると考えられます。確認作業に使われたPCだという話とも合います。" },
+        { "id": "s2-b", "label": "DNSサーバーに、まちがったアドレスが登録されている", "isOptimal": false, "impactWarning": "正しい DNS の登録を書きかえると、全社員のPCが社内ポータルを開けなくなってしまいます。", "explanation": "nslookup の結果は正しい 192.168.100.60 で、隣のPCも正しく開けています。DNS サーバーの登録は合っています。" },
+        { "id": "s2-c", "label": "PCが DNS の古い結果を覚えたままになっている（DNS キャッシュ）", "isOptimal": false, "impactWarning": "キャッシュを消すだけで終わらせると、古い画面が出続け、本人は古いお知らせを見たまま仕事をすることになります。", "explanation": "移行は先月で、このPCはきのう再起動しています。DNS の結果を覚えておくのは長くても数時間程度なので、ひと月前の結果が残っているとは考えにくいです。" }
+      ],
+      "detail": "hosts ファイルは、PCの中にある「名前と IP アドレスの対応表」です（Windows では C:\\Windows\\System32\\drivers\\etc\\hosts）。PCは名前を調べるとき、DNS サーバーより先にこのファイルを見ます。テストのために一時的に書きかえることがありますが、元に戻し忘れると、今回のように1台だけ違うサーバーにつながってしまいます。",
+      "keyTakeaway": "nslookup と ping で結果が違うときは、hosts ファイルを確かめましょう。"
+    },
+    {
+      "stepNumber": 3,
+      "title": "直ったあとの確認と再発防止",
+      "symptomObserved": "管理者の権限で hosts ファイルから古い行を消すと、人事部PCでも新しい画面が出るようになりました。記録を見ると、確認作業には、ほかに3台のPCが使われていました。試験用サーバーは、今も動いたままです。",
+      "affectedNodeIds": ["pc-hr", "portal", "portal-test"],
+      "affectedEdgeIds": ["e-sw-portal"],
+      "checkPrompt": "最後の仕上げとして、いちばんよいのはどれでしょうか？",
+      "choices": [
+        { "id": "s3-a", "label": "本人に新しいお知らせが見られるか確かめてもらい、確認作業に使ったほかの3台の hosts も調べる。試験用サーバーを止める日を決め、作業の手順に「終わったら hosts を元に戻す」を加える", "isOptimal": true, "explanation": "ほかの3台にも同じ行が残っているかもしれないので、問い合わせが来る前に直しておきます。試験用サーバーが動いていると、古い情報を見てしまう人がまた出るおそれがあります。手順に戻し方まで書いておけば、次の移行でも同じことを防げます。" },
+        { "id": "s3-b", "label": "このPCは直ったので、完了にする", "isOptimal": false, "impactWarning": "ほかの3台の利用者が、気づかないまま古いお知らせを見て仕事をしてしまうおそれがあります。", "explanation": "同じ作業に使われたPCが、ほかにもあります。" },
+        { "id": "s3-c", "label": "同じことが起きないよう、全社員のPCの hosts ファイルに、新しいポータルのアドレスを書いておく", "isOptimal": false, "impactWarning": "次にポータルのアドレスが変わったとき、全社員のPCで同じ問題が起きてしまいます。", "explanation": "名前とアドレスの対応は、DNS サーバーでまとめて管理するのが基本です。PCごとに書くと、変えるときに全台を直す必要があります。" }
+      ],
+      "detail": "hosts ファイルの書きかえは手軽ですが、PCの中に隠れているので、ほかの人からは気づきにくい設定です。テストで使ったときは、どのPCに何を書いたかを記録し、終わったら必ず元に戻しましょう。使い終わった試験用サーバーも、止める日を決めておくと安心です。",
+      "keyTakeaway": "テストで書きかえた設定は、記録して、終わったら必ず元に戻しましょう。"
+    }
+  ]
+}
