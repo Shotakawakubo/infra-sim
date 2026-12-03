@@ -3,6 +3,7 @@
     "ip-gateway-01",
     "ip-conflict-01",
     "ip-home-static-01",
+    "ip-subnet-mask-01",
     "dns-name-resolution-01",
     "dhcp-rogue-router-01",
     "dns-url-typo-01",
@@ -16,11 +17,14 @@
     "vpn-home-subnet-02",
     "printer-after-outage-01"
   ],
-  "subnet": [],
+  "subnet": [
+    "ip-subnet-mask-01"
+  ],
   "default-gateway": [
     "ip-gateway-01",
     "ip-home-static-01",
     "ip-wan-down-01",
+    "ip-subnet-mask-01",
     "ip-new-floor-fw-02",
     "dhcp-rogue-router-01",
     "dhcp-guest-pool-01",
@@ -44,6 +48,7 @@
   ],
   "l3switch": [
     "ip-gateway-01",
+    "ip-subnet-mask-01",
     "ip-new-floor-fw-02",
     "dhcp-scope-02",
     "wifi-trunk-vlan-02"
@@ -54,6 +59,7 @@
   "ping": [
     "ip-gateway-01",
     "ip-wan-down-01",
+    "ip-subnet-mask-01",
     "ip-return-route-02",
     "dns-server-down-01",
     "dns-hosts-file-01",
@@ -66,6 +72,7 @@
   "ipconfig": [
     "ip-gateway-01",
     "ip-home-static-01",
+    "ip-subnet-mask-01",
     "dhcp-rogue-router-01",
     "dns-server-down-01",
     "dhcp-guest-pool-01",
@@ -91,6 +98,7 @@
     "ip-return-route-02"
   ],
   "dns": [
+    "ip-subnet-mask-01",
     "ip-new-floor-fw-02",
     "dns-name-resolution-01",
     "dns-url-typo-01",
@@ -118,6 +126,7 @@
     "ip-gateway-01",
     "ip-conflict-01",
     "ip-home-static-01",
+    "ip-subnet-mask-01",
     "ip-new-floor-fw-02",
     "dns-name-resolution-01",
     "dhcp-rogue-router-01",
@@ -136,6 +145,7 @@
     "printer-after-outage-01"
   ],
   "dhcp-reservation": [
+    "ip-subnet-mask-01",
     "printer-after-outage-01"
   ],
   "l2switch": [
@@ -151,6 +161,7 @@
     "l2-poe-budget-02"
   ],
   "vlan": [
+    "ip-subnet-mask-01",
     "ip-new-floor-fw-02",
     "l2-port-vlan-01",
     "wifi-trunk-vlan-02"

@@ -3,6 +3,7 @@
   { "id": "ip-conflict-01", "title": "1台のPCだけ、ネットがつながったり切れたりする", "level": "Entry-IT担当基礎", "domains": ["IP_ROUTING", "DNS_DHCP"], "file": "ip-conflict-01.json" },
   { "id": "ip-home-static-01", "title": "家で使っていたPCを会社につなぐと、ネットにつながらない", "level": "Entry-IT担当基礎", "domains": ["IP_ROUTING"], "file": "ip-home-static-01.json" },
   { "id": "ip-wan-down-01", "title": "支店の全員が、本社の業務システムを使えない", "level": "Entry-IT担当基礎", "domains": ["IP_ROUTING"], "file": "ip-wan-down-01.json" },
+  { "id": "ip-subnet-mask-01", "title": "手で設定した新しいPCが、同じフロアの複合機にしか届かない", "level": "Entry-IT担当基礎", "domains": ["IP_ROUTING"], "file": "ip-subnet-mask-01.json" },
   { "id": "ip-return-route-02", "title": "新しい支店からだけ本社のサーバーに届かない", "level": "Standard-現場切り分け", "domains": ["IP_ROUTING"], "file": "ip-return-route-02.json" },
   { "id": "ip-new-floor-fw-02", "title": "新しく増やした4階だけ、インターネットに出られない", "level": "Standard-現場切り分け", "domains": ["IP_ROUTING", "VPN_FIREWALL_PROXY"], "file": "ip-new-floor-fw-02.json" },
   { "id": "dns-name-resolution-01", "title": "IPでは届くのに名前ではファイルサーバーに入れない", "level": "Entry-IT担当基礎", "domains": ["DNS_DHCP"], "file": "dns-name-resolution-01.json" },
