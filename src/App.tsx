@@ -5,6 +5,7 @@ import { ProgressPage } from "./pages/ProgressPage";
 import { ScenarioListPage } from "./pages/ScenarioListPage";
 import { ScenarioPlayPage } from "./pages/ScenarioPlayPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
+import { EditorPage } from "./pages/EditorPage";
 
 const NAV: { label: string; href: string; match: Route["name"][] }[] = [
   { label: "ホーム", href: href.home, match: ["home"] },
@@ -75,6 +76,7 @@ export function App() {
         {route.name === "play" && <ScenarioPlayPage id={route.id} />}
         {route.name === "progress" && <ProgressPage />}
         {route.name === "glossary" && <GlossaryPage termId={route.termId} />}
+        {route.name === "editor" && <EditorPage />}
         {route.name === "notFound" && (
           <div className="py-10 text-center">
             <p className="text-slate-600">ページが見つかりません。</p>

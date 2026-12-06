@@ -11,7 +11,7 @@ interface Props {
 
 type Selection = { type: "node"; id: string } | { type: "edge"; id: string } | null;
 
-const LINK_STYLE: Record<LinkType, { label: string; width: number; dash?: string; cls: string }> = {
+export const LINK_STYLE: Record<LinkType, { label: string; width: number; dash?: string; cls: string }> = {
   ethernet: { label: "有線（Ethernet）", width: 2, cls: "stroke-slate-500" },
   trunk: { label: "トランク（複数VLAN）", width: 4.5, cls: "stroke-slate-600" },
   wifi: { label: "無線LAN", width: 2, dash: "2 5", cls: "stroke-sky-600" },

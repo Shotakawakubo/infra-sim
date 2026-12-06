@@ -91,6 +91,12 @@ export function ScenarioListPage() {
             </ul>
           );
         })()}
+      <p className="mt-8 border-t border-slate-200 pt-4 text-center text-sm text-slate-600">
+        自分でも問題を作ってみませんか？{" "}
+        <a href={href.editor} className="font-semibold text-blue-700 underline">
+          問題をつくる →
+        </a>
+      </p>
     </div>
   );
 }

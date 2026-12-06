@@ -1,0 +1,23 @@
+name: Check pull request
+
+# 「問題をつくる」画面などから提出された変更を、公開する前に自動で確かめる
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # 一覧の作成 → シナリオ検証 → 用語リンク → 型チェック → ビルド
+      - run: npm run build

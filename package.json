@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "index": "tsx scripts/build-index.ts",
     "validate": "tsx scripts/validate-scenarios.ts",
-    "build": "npm run validate && npm run glossary && tsc --noEmit -p . && vite build",
+    "build": "npm run index && npm run validate && npm run glossary && tsc --noEmit -p . && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p .",

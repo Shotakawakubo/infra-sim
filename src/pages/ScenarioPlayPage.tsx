@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { loadScenario } from "../lib/loadScenarios";
 import { useProgress } from "../lib/ProgressContext";
-import { advanceStep, completeScenario, recordAnswer } from "../lib/progressStore";
+import { advanceStep, completeScenario, emptyStore, recordAnswer } from "../lib/progressStore";
+import type { ProgressStore } from "../types/progress";
 import { href } from "../lib/router";
 import { useAsync } from "../lib/useAsync";
 import type { Choice, Scenario } from "../types/scenario";
@@ -35,8 +36,15 @@ interface RunState {
   resumedFrom?: number;
 }
 
-function Play({ scenario }: { scenario: Scenario }) {
-  const { store, update } = useProgress();
+/**
+ * シナリオを1本プレイする画面。
+ * preview のときは「問題をつくる」画面の試しプレイとして動き、学習記録には何も残さない。
+ */
+export function Play({ scenario, preview = false }: { scenario: Scenario; preview?: boolean }) {
+  const saved = useProgress();
+  const [scratch, setScratch] = useState(emptyStore);
+  const store = preview ? scratch : saved.store;
+  const update = preview ? (fn: (s: ProgressStore) => ProgressStore) => setScratch(fn) : saved.update;
 
   // 途中のシナリオは保存されたステップから再開する
   const [run, setRun] = useState<RunState>(() => {
@@ -96,11 +104,13 @@ function Play({ scenario }: { scenario: Scenario }) {
 
   return (
     <div>
-      <nav className="mb-3 text-sm">
-        <a href={href.scenarios} className="text-blue-700 hover:underline">
-          ← シナリオ一覧
-        </a>
-      </nav>
+      {!preview && (
+        <nav className="mb-3 text-sm">
+          <a href={href.scenarios} className="text-blue-700 hover:underline">
+            ← シナリオ一覧
+          </a>
+        </nav>
+      )}
       <header className="mb-5">
         <div className="flex flex-wrap gap-1.5">
           <LevelTag level={scenario.level} />
