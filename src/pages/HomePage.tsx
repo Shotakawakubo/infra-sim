@@ -30,12 +30,14 @@ export function HomePage() {
             </li>
           ))}
         </ol>
-        <a
-          href={href.scenarios}
-          className="mt-6 inline-block rounded-lg bg-white px-5 py-2.5 font-semibold text-slate-900 hover:bg-slate-100"
-        >
-          シナリオを選ぶ →
-        </a>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <a href={href.course} className="inline-block rounded-lg bg-white px-5 py-2.5 font-semibold text-slate-900 hover:bg-slate-100">
+            研修コースで順に学ぶ →
+          </a>
+          <a href={href.scenarios} className="inline-block rounded-lg px-5 py-2.5 font-semibold text-white ring-1 ring-white/40 hover:bg-white/10">
+            シナリオを自由に選ぶ
+          </a>
+        </div>
       </section>
 
       {index.status === "loading" && <Loading />}

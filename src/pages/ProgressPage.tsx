@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { parseStore } from "../lib/progressStore";
 import { useProgress } from "../lib/ProgressContext";
 import { domainRates, WEAK_MIN_ANSWERED, WEAK_RATE_BELOW, weakDomains } from "../lib/weakDomains";
 import { DOMAIN_LABELS } from "../types/scenario";
@@ -74,6 +75,8 @@ export function ProgressPage() {
         </ul>
       </section>
 
+      <BackupSection />
+
       <section aria-labelledby="reset-h" className="rounded-xl border border-red-200 bg-white p-4">
         <h2 id="reset-h" className="font-bold text-slate-900">
           記録のリセット
@@ -113,5 +116,61 @@ export function ProgressPage() {
         </form>
       </dialog>
     </div>
+  );
+}
+
+/** 記録をファイルに保存する・ファイルから戻す（PCの入れかえや、ブラウザを変えるとき用） */
+function BackupSection() {
+  const { store, update } = useProgress();
+  const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  const save = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(store, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    const d = new Date();
+    a.download = `infra-sim-記録-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const load = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const { store: next, notice } = parseStore(await file.text());
+    if (notice === "reset") {
+      setMsg({ tone: "error", text: "学習記録のファイルではないようです。読み込みませんでした。" });
+      return;
+    }
+    const n = Object.keys(next.scenarios).length;
+    if (!window.confirm(`いまの記録を、ファイルの記録（シナリオ ${n} 本ぶん）で置きかえますか？いまの記録は消えます。`)) return;
+    update(() => next);
+    setMsg({ tone: "ok", text: `記録を読み込みました（シナリオ ${n} 本ぶん）。` });
+  };
+
+  return (
+    <section aria-labelledby="backup-h" className="rounded-xl border border-slate-200 bg-white p-4">
+      <h2 id="backup-h" className="font-bold text-slate-900">
+        記録の引っこし
+      </h2>
+      <p className="mt-1 text-sm text-slate-600">
+        記録はこのブラウザの中だけにあります。PCを入れかえるときや、別のブラウザで続けたいときは、ファイルに保存して、新しいほうで読み込んでください。
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={save} className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700">
+          記録をファイルに保存
+        </button>
+        <label className="cursor-pointer rounded-lg px-4 py-2 font-semibold text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100">
+          ファイルから読み込む
+          <input type="file" accept=".json,application/json" onChange={load} className="sr-only" />
+        </label>
+      </div>
+      {msg && (
+        <p role="status" className={`mt-2 text-sm ${msg.tone === "ok" ? "text-emerald-700" : "text-red-700"}`}>
+          {msg.text}
+        </p>
+      )}
+    </section>
   );
 }

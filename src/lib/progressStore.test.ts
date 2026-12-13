@@ -39,7 +39,7 @@ describe("recordAnswer", () => {
     let s = recordAnswer(emptyStore(), scenario, 1, "1-ng", "2026-01-01T00:00:00Z");
     s = recordAnswer(s, scenario, 1, "1-ok", "2026-01-01T00:00:01Z");
     const p = s.scenarios.s1;
-    expect(p.steps).toEqual([{ stepNumber: 1, firstChoiceId: "1-ng", firstChoiceOptimal: false, attempts: 2 }]);
+    expect(p.steps).toEqual([{ stepNumber: 1, firstChoiceId: "1-ng", firstChoiceOptimal: false, attempts: 2, answeredAt: "2026-01-01T00:00:00Z" }]);
     expect(s.domainStats.DNS_DHCP).toEqual({ answered: 1, correctFirstTry: 0 });
     // 複数ドメインのシナリオは全ドメインに加算
     expect(s.domainStats.IP_ROUTING).toEqual({ answered: 1, correctFirstTry: 0 });

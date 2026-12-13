@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { COURSE } from "../src/data/course.ts";
 import { DOMAINS, LEVELS, type Scenario, type ScenarioIndexEntry } from "../src/types/scenario.ts";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "public", "scenarios");
@@ -53,3 +54,8 @@ writeFileSync(indexPath, `[\n${entries.map(line).join(",\n")}\n]\n`);
 const added = entries.filter((e) => !previous.includes(e.file)).map((e) => e.file);
 console.log(`シナリオ一覧を作成: ${entries.length} 本${added.length ? `（新しく追加: ${added.join("、")}）` : ""}`);
 if (skipped.length) console.log(`  読めなかったファイル: ${skipped.join("、")}`);
+
+// コースに入っていないシナリオは、研修コースの画面で「コース外」として表示される
+const inCourse = new Set(COURSE.flatMap((c) => c.scenarioIds));
+const outside = entries.filter((e) => !inCourse.has(e.id)).map((e) => e.id);
+if (outside.length) console.log(`  研修コースに入っていないシナリオ: ${outside.join("、")}（src/data/course.ts に足すと、コースの章に入ります）`);

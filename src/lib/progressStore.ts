@@ -1,4 +1,6 @@
-import type { DomainStat, ProgressStore, ScenarioProgress } from "../types/progress";
+import type { DomainStat, ProgressStore, QuizStats, ScenarioProgress } from "../types/progress";
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 import { DOMAINS, type Domain, type Scenario } from "../types/scenario";
 
 export const STORAGE_KEY = "infra-sim:progress:v1";
@@ -6,7 +8,7 @@ export const STORAGE_KEY = "infra-sim:progress:v1";
 export function emptyStore(): ProgressStore {
   const domainStats = {} as Record<Domain, DomainStat>;
   for (const d of DOMAINS) domainStats[d] = { answered: 0, correctFirstTry: 0 };
-  return { version: 1, scenarios: {}, domainStats };
+  return { version: 1, scenarios: {}, domainStats, notes: {}, reviewDone: {} };
 }
 
 export type LoadNotice = "reset" | null;
@@ -26,6 +28,22 @@ export function parseStore(text: string | null): { store: ProgressStore; notice:
       const s = raw.domainStats?.[d];
       if (s && typeof s.answered === "number" && typeof s.correctFirstTry === "number") store.domainStats[d] = { ...s };
     }
+    // あとから増えた項目は、形が正しいものだけを引き継ぐ
+    if (isRecord(raw.notes))
+      for (const [k, v] of Object.entries(raw.notes))
+        if (isRecord(v) && typeof v.text === "string" && typeof v.updatedAt === "string") store.notes[k] = { text: v.text, updatedAt: v.updatedAt };
+    if (isRecord(raw.reviewDone))
+      for (const [k, v] of Object.entries(raw.reviewDone)) if (typeof v === "string") store.reviewDone[k] = v;
+    const q = raw.quiz as Partial<QuizStats> | undefined;
+    if (isRecord(q) && typeof q.plays === "number" && typeof q.best === "number")
+      store.quiz = {
+        plays: q.plays,
+        best: q.best,
+        lastScore: typeof q.lastScore === "number" ? q.lastScore : 0,
+        lastAt: typeof q.lastAt === "string" ? q.lastAt : "",
+        missed: isRecord(q.missed) ? Object.fromEntries(Object.entries(q.missed).filter(([, n]) => typeof n === "number")) as Record<string, number> : {},
+      };
+    if (typeof raw.learnerName === "string") store.learnerName = raw.learnerName;
     return { store, notice: null };
   } catch {
     return { store: emptyStore(), notice: "reset" };
@@ -84,7 +102,7 @@ export function recordAnswer(
   } else {
     steps = [
       ...prog.steps,
-      { stepNumber, firstChoiceId: choiceId, firstChoiceOptimal: choice.isOptimal, attempts: 1 },
+      { stepNumber, firstChoiceId: choiceId, firstChoiceOptimal: choice.isOptimal, attempts: 1, answeredAt: now },
     ].sort((a, b) => a.stepNumber - b.stepNumber);
     for (const d of scenario.domains) {
       const cur = domainStats[d] ?? { answered: 0, correctFirstTry: 0 };
@@ -165,4 +183,65 @@ export function latestInProgress(store: ProgressStore): ScenarioProgress | undef
   return Object.values(store.scenarios)
     .filter((p) => p.status === "in_progress" && p.steps.length > 0)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+}
+
+// ---- ふりかえりメモ ----
+
+export function setNote(store: ProgressStore, scenarioId: string, text: string, now: string = new Date().toISOString()): ProgressStore {
+  const notes = { ...store.notes };
+  if (text.trim()) notes[scenarioId] = { text, updatedAt: now };
+  else delete notes[scenarioId];
+  return { ...store, notes };
+}
+
+// ---- 復習 ----
+
+export interface ReviewItem {
+  scenarioId: string;
+  stepNumber: number;
+  /** まちがえた日時（分からなければシナリオの最終更新日時） */
+  missedAt: string;
+}
+
+export const reviewKey = (scenarioId: string, stepNumber: number) => `${scenarioId}#${stepNumber}`;
+
+/**
+ * 復習するステップ：最新の挑戦で、最初の回答がまちがっていたステップ。
+ * 復習で正解したあとは出さない（そのあと、また同じステップをまちがえたら出す）。
+ * 古いものから順に並べる。
+ */
+export function reviewItems(store: ProgressStore): ReviewItem[] {
+  const out: ReviewItem[] = [];
+  for (const p of Object.values(store.scenarios)) {
+    for (const a of p.steps) {
+      if (a.firstChoiceOptimal) continue;
+      const missedAt = a.answeredAt ?? p.updatedAt;
+      const done = store.reviewDone[reviewKey(p.scenarioId, a.stepNumber)];
+      if (done && done >= missedAt) continue;
+      out.push({ scenarioId: p.scenarioId, stepNumber: a.stepNumber, missedAt });
+    }
+  }
+  return out.sort((a, b) => a.missedAt.localeCompare(b.missedAt) || a.scenarioId.localeCompare(b.scenarioId) || a.stepNumber - b.stepNumber);
+}
+
+export function markReviewed(store: ProgressStore, scenarioId: string, stepNumber: number, now: string = new Date().toISOString()): ProgressStore {
+  return { ...store, reviewDone: { ...store.reviewDone, [reviewKey(scenarioId, stepNumber)]: now } };
+}
+
+// ---- 用語クイズ ----
+
+export function recordQuiz(
+  store: ProgressStore,
+  result: { correct: number; total: number; missedTermIds: string[] },
+  now: string = new Date().toISOString(),
+): ProgressStore {
+  const score = result.total > 0 ? Math.round((result.correct / result.total) * 100) : 0;
+  const prev = store.quiz ?? { plays: 0, best: 0, lastScore: 0, lastAt: "", missed: {} };
+  const missed = { ...prev.missed };
+  for (const id of result.missedTermIds) missed[id] = (missed[id] ?? 0) + 1;
+  return { ...store, quiz: { plays: prev.plays + 1, best: Math.max(prev.best, score), lastScore: score, lastAt: now, missed } };
+}
+
+export function setLearnerName(store: ProgressStore, name: string): ProgressStore {
+  return { ...store, learnerName: name };
 }

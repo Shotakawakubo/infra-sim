@@ -10,9 +10,11 @@ interface Props {
   tried: string[];
   onChoose: (choiceId: string) => void;
   onNext: () => void;
+  /** 「次へ」ボタンの文字を変えたいとき（復習の画面など） */
+  nextLabel?: string;
 }
 
-export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) {
+export function StepPanel({ step, totalSteps, tried, onChoose, onNext, nextLabel }: Props) {
   const optimal = step.choices.find((c) => c.isOptimal);
   const solved = optimal ? tried.includes(optimal.id) : false;
   const last = tried.length > 0 ? step.choices.find((c) => c.id === tried[tried.length - 1]) : undefined;
@@ -115,7 +117,7 @@ export function StepPanel({ step, totalSteps, tried, onChoose, onNext }: Props) 
           disabled={!solved}
           className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:bg-slate-300"
         >
-          {isLast ? "結果を見る →" : "次のステップへ →"}
+          {nextLabel ?? (isLast ? "結果を見る →" : "次のステップへ →")}
         </button>
       </div>
     </section>

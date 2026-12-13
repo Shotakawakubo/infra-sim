@@ -6,12 +6,18 @@ import { ScenarioListPage } from "./pages/ScenarioListPage";
 import { ScenarioPlayPage } from "./pages/ScenarioPlayPage";
 import { GlossaryPage } from "./pages/GlossaryPage";
 import { EditorPage } from "./pages/EditorPage";
+import { CoursePage } from "./pages/CoursePage";
+import { ReviewPage } from "./pages/ReviewPage";
+import { QuizPage } from "./pages/QuizPage";
+import { ReportPage, ReportViewPage } from "./pages/ReportPage";
+import { TrainerPage } from "./pages/TrainerPage";
 
 const NAV: { label: string; href: string; match: Route["name"][] }[] = [
   { label: "ホーム", href: href.home, match: ["home"] },
+  { label: "研修", href: href.course, match: ["course", "review", "quiz", "report", "reportView", "trainer"] },
   { label: "シナリオ", href: href.scenarios, match: ["scenarios", "play"] },
   { label: "用語集", href: href.glossary, match: ["glossary"] },
-  { label: "学習記録", href: href.progress, match: ["progress"] },
+  { label: "記録", href: href.progress, match: ["progress"] },
 ];
 
 export function App() {
@@ -20,7 +26,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-slate-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <a href={href.home} className="flex items-center gap-2 font-bold text-slate-900">
             <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-md bg-slate-900 text-sm text-white">
@@ -77,6 +83,12 @@ export function App() {
         {route.name === "progress" && <ProgressPage />}
         {route.name === "glossary" && <GlossaryPage termId={route.termId} />}
         {route.name === "editor" && <EditorPage />}
+        {route.name === "course" && <CoursePage />}
+        {route.name === "review" && <ReviewPage />}
+        {route.name === "quiz" && <QuizPage chapterId={route.chapterId} />}
+        {route.name === "report" && <ReportPage />}
+        {route.name === "reportView" && <ReportViewPage code={route.code} />}
+        {route.name === "trainer" && <TrainerPage />}
         {route.name === "notFound" && (
           <div className="py-10 text-center">
             <p className="text-slate-600">ページが見つかりません。</p>

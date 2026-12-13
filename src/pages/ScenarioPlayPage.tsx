@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadScenario } from "../lib/loadScenarios";
 import { useProgress } from "../lib/ProgressContext";
-import { advanceStep, completeScenario, emptyStore, recordAnswer } from "../lib/progressStore";
+import { advanceStep, completeScenario, emptyStore, recordAnswer, setNote } from "../lib/progressStore";
 import type { ProgressStore } from "../types/progress";
 import { href } from "../lib/router";
 import { useAsync } from "../lib/useAsync";
@@ -145,6 +145,8 @@ export function Play({ scenario, preview = false }: { scenario: Scenario; previe
               wrongPicks={run.wrongPicks}
               bestScore={prog?.bestScore ?? 0}
               onRetry={retry}
+              note={store.notes[scenario.id]?.text}
+              onNoteChange={(text) => update((s) => setNote(s, scenario.id, text))}
             />
           ) : (
             <StepPanel
